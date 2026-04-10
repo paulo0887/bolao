@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+  font-size: 16px;
+}
+
+input, select, button, textarea {
+  font-size: 1rem;
+  line-height: 1.5;
+}

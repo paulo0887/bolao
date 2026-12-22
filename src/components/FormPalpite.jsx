@@ -1,4 +1,7 @@
 import { useState } from "react";
+import Mensagem from "./Mensagem";
+import CamposPlacar from "./CamposPlacar";
+import { formatarData } from "../datas";
 
 export default function FormPalpite({ jogos, adicionarPalpite }) {
   const [participante, setParticipante] = useState("");
@@ -9,28 +12,18 @@ export default function FormPalpite({ jogos, adicionarPalpite }) {
   const [sucesso, setSucesso] = useState(null);
 
   const jogosPendentes = jogos.filter((j) => !j.resultado);
-  const jogoSelecionado = jogos.find((j) => j.id === Number(jogoId));
+  const jogoSelecionado = jogosPendentes.find((j) => j.id === Number(jogoId));
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setErro(null);
-
-    if (!participante.trim() || !jogoId || placarCasa === "" || placarFora === "") {
-      setErro("Preencha todos os campos.");
-      return;
-    }
-
-    const resultado = adicionarPalpite({
-      participante: participante.trim(),
+    const falha = adicionarPalpite({
+      participante,
       jogoId: Number(jogoId),
-      placarCasa: Number(placarCasa),
-      placarFora: Number(placarFora),
+      placarCasa,
+      placarFora,
     });
-
-    if (resultado?.erro) {
-      setErro(resultado.erro);
-      return;
-    }
+    setErro(falha);
+    if (falha) return;
 
     setSucesso(`Palpite de ${participante.trim()} registrado!`);
     setParticipante("");
@@ -43,17 +36,10 @@ export default function FormPalpite({ jogos, adicionarPalpite }) {
   return (
     <div className="card">
       <div className="card-header">
-        <div className="card-header-left">
-          <div className="card-header-icon" style={{ background: "#ede9fe" }}>
-            <svg viewBox="0 0 24 24" fill="#7c3aed" width="14" height="14">
-              <path d="M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="#7c3aed" strokeWidth="1.5" fill="none" />
-            </svg>
-          </div>
-          <span className="card-title">Registrar Palpite</span>
-        </div>
+        <h2 className="card-title">Registrar palpite</h2>
       </div>
 
-      <form onSubmit={handleSubmit} className="card-body">
+      <form onSubmit={handleSubmit} className="card-body" noValidate>
         <div className="form-group">
           <label className="form-label">Participante</label>
           <input
@@ -61,6 +47,7 @@ export default function FormPalpite({ jogos, adicionarPalpite }) {
             className="form-input"
             value={participante}
             onChange={(e) => setParticipante(e.target.value)}
+            aria-label="Participante"
             placeholder="Nome do participante"
           />
         </div>
@@ -69,54 +56,43 @@ export default function FormPalpite({ jogos, adicionarPalpite }) {
           <label className="form-label">Partida</label>
           <select
             className="form-select"
+            aria-label="Partida"
             value={jogoId}
             onChange={(e) => setJogoId(e.target.value)}
           >
             <option value="">Selecione uma partida...</option>
             {jogosPendentes.map((j) => (
               <option key={j.id} value={j.id}>
-                {j.timeCasa} vs {j.timeFora}
+                {j.timeCasa} × {j.timeFora}{j.data ? ` (${formatarData(j.data)})` : ""}
               </option>
             ))}
           </select>
           {jogosPendentes.length === 0 && (
-            <span className="alert alert-error" style={{ marginTop: 4, fontSize: 12 }}>
-              Nenhuma partida pendente disponível.
-            </span>
+            <span className="dica">Nenhuma partida aberta. Cadastre uma na aba Partidas.</span>
           )}
         </div>
 
         {jogoSelecionado && (
           <div className="form-group">
-            <label className="form-label">Placar Estimado</label>
+            <label className="form-label">Placar do palpite</label>
             <div className="score-row">
-              <span className="score-team score-team-right">{jogoSelecionado.timeCasa}</span>
-              <input
-                type="number"
-                min="0"
-                className="score-num-input"
-                value={placarCasa}
-                onChange={(e) => setPlacarCasa(e.target.value)}
+              <CamposPlacar
+                jogo={jogoSelecionado}
+                casa={placarCasa}
+                fora={placarFora}
+                onCasa={setPlacarCasa}
+                onFora={setPlacarFora}
               />
-              <span className="score-sep">×</span>
-              <input
-                type="number"
-                min="0"
-                className="score-num-input"
-                value={placarFora}
-                onChange={(e) => setPlacarFora(e.target.value)}
-              />
-              <span className="score-team">{jogoSelecionado.timeFora}</span>
             </div>
           </div>
         )}
 
-        <button type="submit" className="btn btn-violet">
-          Enviar Palpite
+        <button type="submit" className="btn">
+          Enviar palpite
         </button>
 
-        {erro && <div className="alert alert-error">{erro}</div>}
-        {sucesso && <div className="alert alert-success">{sucesso}</div>}
+        {erro && <Mensagem tipo="error">{erro}</Mensagem>}
+        {sucesso && <Mensagem tipo="success">{sucesso}</Mensagem>}
       </form>
     </div>
   );

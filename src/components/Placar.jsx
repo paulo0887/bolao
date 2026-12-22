@@ -1,72 +1,57 @@
-export default function Placar({ palpites, calcularPontos }) {
-  const ranking = Object.values(
-    palpites.reduce((acc, p) => {
-      const pts = calcularPontos(p) ?? 0;
-      if (!acc[p.participante]) {
-        acc[p.participante] = { participante: p.participante, pontos: 0, palpites: 0, exatos: 0, vencedores: 0 };
-      }
-      acc[p.participante].pontos += pts;
-      acc[p.participante].palpites += 1;
-      if (pts === 3) acc[p.participante].exatos += 1;
-      if (pts === 1) acc[p.participante].vencedores += 1;
-      return acc;
-    }, {})
-  ).sort((a, b) => b.pontos - a.pontos || b.exatos - a.exatos);
+import * as motion from "motion/react-client";
 
-  const avatarCls = ["av-gold", "av-silver", "av-bronze"];
-  const itemCls   = ["rank-item-1", "rank-item-2", "rank-item-3"];
-  const ptsCls    = ["pts-gold", "pts-silver", "pts-bronze", "pts-other"];
+const MEDALHAS = ["ouro", "prata", "bronze"];
+const plural = (n, palavra) => `${n} ${palavra}${n !== 1 ? "s" : ""}`;
 
+export default function Placar({ ranking }) {
   return (
     <div className="placar-wrapper">
-      <div className="sidebar-section-title">
-        <div className="sidebar-icon">
-          <svg viewBox="0 0 24 24" fill="white" width="11" height="11">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-          </svg>
-        </div>
-        Placar Geral
-      </div>
+      <h2 className="card-title">Placar geral</h2>
 
       {ranking.length === 0 ? (
-        <div className="empty-state" style={{ padding: "32px 0" }}>
-          Nenhum palpite ainda.
-        </div>
+        <div className="empty-state">O placar aparece aqui quando houver palpites.</div>
       ) : (
-        <ul>
-          {ranking.map((jogador, idx) => (
-            <li key={jogador.participante} className={`rank-item ${itemCls[idx] ?? ""}`}>
-              <span className="rank-pos">{idx + 1}</span>
-              <div className={`rank-avatar ${avatarCls[idx] ?? "av-default"}`}>
-                {jogador.participante?.[0] ?? "?"}
-              </div>
-              <div className="rank-info">
-                <div className="rank-name">{jogador.participante}</div>
-                <div className="rank-sub">{jogador.palpites} palpite{jogador.palpites !== 1 ? "s" : ""}</div>
-              </div>
-              <div className="rank-pts-block">
-                <div className={`rank-pts-num ${ptsCls[idx] ?? ptsCls[3]}`}>{jogador.pontos}</div>
-                <div className="rank-pts-label">pts</div>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <ol className="ranking">
+          {ranking.map((jogador, idx) => {
+            // Sem pontos ainda não há líder para destacar.
+            const medalha = jogador.pontos > 0 ? MEDALHAS[idx] ?? "" : "";
+            return (
+              <motion.li
+                key={jogador.chave}
+                layout="position"
+                transition={{ type: "spring", stiffness: 350, damping: 32 }}
+                className={`rank-item ${medalha}`}
+              >
+                <span className="rank-pos">{idx + 1}</span>
+                <div className="rank-info">
+                  <div className="rank-name">{jogador.participante}</div>
+                  <div className="rank-sub">
+                    {plural(jogador.palpites, "palpite")}
+                    {jogador.exatos > 0 && `, ${plural(jogador.exatos, "exato")}`}
+                  </div>
+                </div>
+                <div className="rank-pts">
+                  <motion.span
+                    key={jogador.pontos}
+                    className="rank-pts-num"
+                    initial={{ scale: 1.5 }}
+                    animate={{ scale: 1 }}
+                  >
+                    {jogador.pontos}
+                  </motion.span>{" "}
+                  {jogador.pontos === 1 ? "pt" : "pts"}
+                </div>
+              </motion.li>
+            );
+          })}
+        </ol>
       )}
 
-      <div className="legend">
-        <div className="legend-row">
-          <span>Placar exato</span>
-          <span className="legend-val">3 pts</span>
-        </div>
-        <div className="legend-row">
-          <span>Vencedor certo</span>
-          <span className="legend-val">1 pt</span>
-        </div>
-        <div className="legend-row">
-          <span>Errado</span>
-          <span className="legend-val">0 pts</span>
-        </div>
-      </div>
+      <dl className="legend">
+        <div className="legend-row"><dt>Placar exato</dt><dd>3 pts</dd></div>
+        <div className="legend-row"><dt>Vencedor ou empate certo</dt><dd>1 pt</dd></div>
+        <div className="legend-row"><dt>Errado</dt><dd>0 pts</dd></div>
+      </dl>
     </div>
   );
 }

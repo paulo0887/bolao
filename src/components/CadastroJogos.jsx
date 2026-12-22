@@ -1,69 +1,80 @@
 import { useState } from "react";
+import Mensagem from "./Mensagem";
 
 export default function CadastroJogos({ onAdicionarJogo }) {
   const [timeCasa, setTimeCasa] = useState("");
   const [timeFora, setTimeFora] = useState("");
+  const [data, setData] = useState("");
   const [feedback, setFeedback] = useState(null);
+  const [erro, setErro] = useState(null);
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!timeCasa.trim() || !timeFora.trim()) return;
-    onAdicionarJogo({ timeCasa: timeCasa.trim(), timeFora: timeFora.trim() });
+    const falha = onAdicionarJogo({ timeCasa, timeFora, data });
+    setErro(falha);
+    if (falha) return;
     setTimeCasa("");
     setTimeFora("");
-    setFeedback("Partida cadastrada com sucesso!");
+    setData("");
+    setFeedback("Partida cadastrada!");
     setTimeout(() => setFeedback(null), 2500);
   };
 
   return (
     <div className="card">
       <div className="card-header">
-        <div className="card-header-left">
-          <div className="card-header-icon" style={{ background: "#dcfce7" }}>
-            <svg viewBox="0 0 24 24" fill="#16a34a" width="14" height="14">
-              <circle cx="12" cy="12" r="10" />
-              <path fill="white" d="M12 7v5l3 3-1.4 1.4L10 13V7z" />
-            </svg>
-          </div>
-          <span className="card-title">Cadastrar Partida</span>
-        </div>
+        <h2 className="card-title">Cadastrar partida</h2>
       </div>
 
       <form onSubmit={handleSubmit} className="card-body">
         <div className="vs-row">
           <div className="form-group">
-            <label className="form-label">Time da Casa</label>
+            <label className="form-label">Time da casa</label>
             <input
               type="text"
               className="form-input"
               value={timeCasa}
               onChange={(e) => setTimeCasa(e.target.value)}
+              aria-label="Time da casa"
               placeholder="Ex: Flamengo"
             />
           </div>
-          <span className="vs-separator">VS</span>
+          <span className="vs-separator">×</span>
           <div className="form-group">
-            <label className="form-label">Time Visitante</label>
+            <label className="form-label">Time visitante</label>
             <input
               type="text"
               className="form-input"
               value={timeFora}
               onChange={(e) => setTimeFora(e.target.value)}
+              aria-label="Time visitante"
               placeholder="Ex: Corinthians"
             />
           </div>
         </div>
 
+        <div className="form-group">
+          <label className="form-label" htmlFor="data-jogo">Data e hora (opcional)</label>
+          <input
+            id="data-jogo"
+            type="datetime-local"
+            className="form-input"
+            value={data}
+            onChange={(e) => setData(e.target.value)}
+          />
+        </div>
+
         <button
           type="submit"
-          className="btn btn-green"
+          className="btn"
           disabled={!timeCasa.trim() || !timeFora.trim()}
         >
-          Adicionar Partida
+          Adicionar partida
         </button>
 
+        {erro && <Mensagem tipo="error">{erro}</Mensagem>}
         {feedback && (
-          <div className="alert alert-success">{feedback}</div>
+          <Mensagem tipo="success">{feedback}</Mensagem>
         )}
       </form>
     </div>

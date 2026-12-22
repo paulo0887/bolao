@@ -1,84 +1,86 @@
 import CadastroJogos from './components/CadastroJogos'
 import FormPalpite from './components/FormPalpite'
 import './App.css'
-import { useState } from 'react'
+import { MotionConfig } from 'motion/react'
+import * as motion from 'motion/react-client'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import ListaJogos from './components/ListaJogos'
 import ListaPalpites from './components/ListaPalpites'
 import ResultadoJogo from './components/ResultadoJogo'
+import ListaResultados from './components/ListaResultados'
 import Placar from './components/Placar'
+import * as regras from './regras'
+import { ordenarPorData } from './datas'
+import { CHAVE, carregar, interpretar, salvar } from './armazenamento'
 
 const ABAS = [
   { id: 'partidas',   label: 'Partidas' },
   { id: 'palpites',   label: 'Palpites' },
   { id: 'resultados', label: 'Resultados' },
 ]
+const ABA_PLACAR = { id: 'placar', label: 'Placar' }
+
+// No celular o placar vira uma aba; mesma largura usada no App.css.
+const telaPequena = window.matchMedia('(max-width: 800px)')
+const observarTela = (avisar) => {
+  telaPequena.addEventListener('change', avisar)
+  return () => telaPequena.removeEventListener('change', avisar)
+}
+
+const AVISO_NAO_SALVOU = 'Não foi possível salvar neste navegador. As últimas mudanças vão sumir ao fechar a página.'
 
 function App() {
-  const [jogos, setJogos] = useState([]);
-  const [palpites, setPalpites] = useState([]);
-  const [abaAtiva, setAbaAtiva] = useState('partidas');
+  const [inicial] = useState(carregar)
+  const [dados, setDados] = useState(inicial.dados)
+  const [aviso, setAviso] = useState(inicial.aviso)
+  const [abaAtiva, setAbaAtiva] = useState('partidas')
+  const celular = useSyncExternalStore(observarTela, () => telaPequena.matches)
+  const { palpites } = dados
+  const jogos = ordenarPorData(dados.jogos)
 
-  const adicionarPalpite = (novoPalpite) => {
-    setPalpites((prev) => [...prev, novoPalpite]);
-  };
+  // Mantém duas abas do navegador iguais, para uma não apagar o que a outra salvou.
+  useEffect(() => {
+    const aoMudar = (e) => {
+      if (e.key === CHAVE || e.key === null) setDados(interpretar(e.newValue).dados)
+    }
+    window.addEventListener('storage', aoMudar)
+    return () => window.removeEventListener('storage', aoMudar)
+  }, [])
 
-  const adicionarJogo = (novoJogo) => {
-    setJogos([...jogos, { ...novoJogo, id: Date.now() }]);
-  };
+  // Aplica uma regra, salva e devolve a mensagem de erro (ou null se deu certo).
+  const aplicar = (regra) => (argumento) => {
+    const { dados: novos, erro } = regra(dados, argumento)
+    if (erro) return erro
+    if (!salvar(novos)) setAviso(AVISO_NAO_SALVOU)
+    setDados(novos)
+    return null
+  }
 
-  const registrarResultado = ({ jogoId, placarCasa, placarFora }) => {
-    setJogos((prev) =>
-      prev.map((jogo) =>
-        jogo.id === jogoId
-          ? { ...jogo, resultado: { placarCasa, placarFora } }
-          : jogo
-      )
-    );
-  };
-
-  const calcularPontos = (palpite) => {
-    const jogo = jogos.find((j) => j.id === palpite.jogoId);
-    if (!jogo || !jogo.resultado) return null;
-    const r = jogo.resultado;
-    if (palpite.placarCasa === r.placarCasa && palpite.placarFora === r.placarFora) return 3;
-    const vencedorPalpite = Math.sign(palpite.placarCasa - palpite.placarFora);
-    const vencedorReal = Math.sign(r.placarCasa - r.placarFora);
-    if (vencedorPalpite === vencedorReal) return 1;
-    return 0;
-  };
-
-  const deletarPalpite = (index) => {
-    setPalpites((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const editarPalpite = (index, palpiteAtualizado) => {
-    setPalpites((prev) =>
-      prev.map((p, i) => (i === index ? palpiteAtualizado : p))
-    );
-  };
+  const abas = celular ? [...ABAS, ABA_PLACAR] : ABAS
+  const aba = !celular && abaAtiva === 'placar' ? 'partidas' : abaAtiva
+  const placar = <Placar ranking={regras.montarRanking(dados)} />
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="app-root">
       <header className="header">
         <div className="header-top">
-          <div className="logo-mark">
-            <svg viewBox="0 0 24 24" fill="white" width="18" height="18">
-              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/>
-            </svg>
-          </div>
-          <span className="header-title">Bolão</span>
+          <img src="/favicon.svg" alt="" width="36" height="36" />
+          <h1 className="header-title">Bolão</h1>
           <span className="header-sub">
             {jogos.length} partida{jogos.length !== 1 ? 's' : ''} · {palpites.length} palpite{palpites.length !== 1 ? 's' : ''}
           </span>
         </div>
         <nav className="nav">
-          {ABAS.map((aba) => (
+          {abas.map(({ id, label }) => (
             <button
-              key={aba.id}
-              onClick={() => setAbaAtiva(aba.id)}
-              className={`nav-btn${abaAtiva === aba.id ? ' active' : ''}`}
+              key={id}
+              onClick={() => setAbaAtiva(id)}
+              aria-current={aba === id ? 'page' : undefined}
+              className={`nav-btn${aba === id ? ' active' : ''}`}
             >
-              {aba.label}
+              {label}
+              {aba === id && <motion.span layoutId="aba" className="nav-marca" transition={{ duration: 0.25 }} />}
             </button>
           ))}
         </nav>
@@ -86,34 +88,55 @@ function App() {
 
       <div className="layout">
         <main className="main-content">
-          {abaAtiva === 'partidas' && (
+          {aviso && <div className="alert alert-error" role="alert">{aviso}</div>}
+          <motion.div
+            key={aba}
+            className="conteudo-aba"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25, ease: 'easeOut' }}
+          >
+          {aba === 'partidas' && (
             <>
-              <CadastroJogos onAdicionarJogo={adicionarJogo} />
-              <ListaJogos jogos={jogos} />
-            </>
-          )}
-          {abaAtiva === 'palpites' && (
-            <>
-              <FormPalpite jogos={jogos} palpites={palpites} adicionarPalpite={adicionarPalpite} />
-              <ListaPalpites
-                palpites={palpites}
+              <CadastroJogos onAdicionarJogo={aplicar(regras.salvarJogo)} />
+              <ListaJogos
                 jogos={jogos}
-                calcularPontos={calcularPontos}
-                deletarPalpite={deletarPalpite}
-                editarPalpite={editarPalpite}
+                palpites={palpites}
+                onSalvar={aplicar(regras.salvarJogo)}
+                onRemover={aplicar(regras.removerJogo)}
               />
             </>
           )}
-          {abaAtiva === 'resultados' && (
-            <ResultadoJogo jogos={jogos} onRegistrarResultado={registrarResultado} />
+          {aba === 'palpites' && (
+            <>
+              <FormPalpite jogos={jogos} adicionarPalpite={aplicar(regras.adicionarPalpite)} />
+              <ListaPalpites
+                palpites={palpites}
+                jogos={jogos}
+                calcularPontos={regras.calcularPontos}
+                onEditar={aplicar(regras.editarPalpite)}
+                onRemover={aplicar(regras.removerPalpite)}
+              />
+            </>
           )}
+          {aba === 'resultados' && (
+            <>
+              <ResultadoJogo jogos={jogos} onRegistrarResultado={aplicar(regras.salvarResultado)} />
+              <ListaResultados
+                jogos={jogos}
+                onSalvar={aplicar(regras.salvarResultado)}
+                onDesfazer={aplicar(regras.desfazerResultado)}
+              />
+            </>
+          )}
+          {aba === 'placar' && <div className="card">{placar}</div>}
+          </motion.div>
         </main>
 
-        <aside className="sidebar">
-          <Placar palpites={palpites} calcularPontos={calcularPontos} />
-        </aside>
+        {!celular && <aside className="sidebar">{placar}</aside>}
       </div>
     </div>
+    </MotionConfig>
   )
 }
 

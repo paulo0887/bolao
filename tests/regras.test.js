@@ -5,7 +5,7 @@ import { agruparPorDia, jaComecou, nomearDia } from '../src/datas.js'
 import { interpretar } from '../src/armazenamento.js'
 import { camisaDoTime, clubeConhecido } from '../src/times.js'
 
-const VAZIO = { jogos: [], palpites: [], cores: {} }
+const VAZIO = { jogos: [], palpites: [], cores: {}, ligas: [] }
 const base = () => {
   const d = r.salvarJogo(VAZIO, { timeCasa: 'Flamengo', timeFora: 'Corinthians' }).dados
   return r.salvarJogo(d, { timeCasa: 'Santos', timeFora: 'Bahia' }).dados
@@ -109,7 +109,7 @@ test('dados salvos voltam iguais, dados antigos abrem e dados estragados não de
   const d = palpitar(base(), 'Ana', 0, '1', '0').dados
   assert.deepEqual(interpretar(JSON.stringify(d)), { dados: d, ok: true })
   const antigo = { jogos: [{ id: 1, timeCasa: 'A', timeFora: 'B' }], palpites: [] }
-  assert.deepEqual(interpretar(JSON.stringify(antigo)), { dados: { ...antigo, cores: {} }, ok: true })
+  assert.deepEqual(interpretar(JSON.stringify(antigo)), { dados: { ...antigo, cores: {}, ligas: [] }, ok: true })
   for (const ruim of ['{', 'null', '{}', '{"jogos":[null],"palpites":[]}']) {
     assert.deepEqual(interpretar(ruim), { dados: VAZIO, ok: false })
   }

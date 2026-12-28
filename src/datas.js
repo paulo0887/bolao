@@ -4,7 +4,7 @@ const FORMATO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/
 export const dataValida = (texto) =>
   FORMATO.test(texto ?? '') && !Number.isNaN(new Date(texto).getTime())
 
-export const horaDe = (texto) => (dataValida(texto) ? texto.slice(11) : null)
+export const horaDe = ({ data, semHora }) => (dataValida(data) && !semHora ? data.slice(11) : null)
 
 export const jaComecou = (jogo, agora = new Date()) =>
   dataValida(jogo.data) && new Date(jogo.data) <= agora

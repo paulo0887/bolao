@@ -2,15 +2,18 @@ import { useState } from "react";
 import CampoPlacar from "./CampoPlacar";
 import Confirmacao from "./Confirmacao";
 import Confronto from "./Confronto";
+import FiltroLigas from "./FiltroLigas";
+import GruposDeJogos from "./GruposDeJogos";
 import Mensagem from "./Mensagem";
-import { agruparPorDia, horaDe } from "../datas";
-import { listarParticipantes, normalizar } from "../regras";
+import { horaDe } from "../datas";
+import { listarParticipantes, normalizar, palpiteFechado } from "../regras";
 import { useEditorPalpites } from "../useEditorPalpites";
+import { useJogosVisiveis } from "../useJogosVisiveis";
 
 const NOVA = "";
 
-// Uma pessoa só, todos os jogos abertos.
-function FormPessoa({ pessoa, abertos, dados, onSalvar, onPronto }) {
+// Uma pessoa só, todos os jogos abertos. O que foi preenchido é salvo mesmo se o filtro o esconder.
+function FormPessoa({ pessoa, visiveis, abertos, dados, onSalvar, onPronto }) {
   const [nomeNovo, setNomeNovo] = useState("");
   const nova = pessoa === NOVA;
   const nome = nova ? nomeNovo : pessoa;
@@ -41,40 +44,43 @@ function FormPessoa({ pessoa, abertos, dados, onSalvar, onPronto }) {
           <input className="campo" value={nomeNovo} onChange={(e) => setNomeNovo(e.target.value)} placeholder="Ex.: Ana" />
         </label>
       )}
-      {agruparPorDia(abertos).map((g) => (
-        <section key={g.dia} className="grupo">
-          <div className="grupo-topo"><h3>{g.titulo}</h3><span>{g.detalhe}</span></div>
-          <ul className="jogos">
-            {g.jogos.map((jogo) => (
-              <li key={jogo.id} className="jogo jogo-palpitar">
-                <Confronto jogo={jogo} cores={dados.cores}>
-                  <CampoPlacar jogo={jogo} quem={nome} valor={editor.valor(linha(jogo))} onMudar={(v) => editor.mudar(linha(jogo), v)} />
-                  {horaDe(jogo.data) && <small>{horaDe(jogo.data)}</small>}
-                </Confronto>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-      {editor.erro && <Mensagem tipo="error">{editor.erro}</Mensagem>}
-      {editor.confirmacao ? <Confirmacao {...editor.confirmacao} /> : <button className="botao">Salvar palpites</button>}
+      <div>
+        <GruposDeJogos grupos={visiveis.grupos}>
+          {(jogo) => (
+            <li key={jogo.id} className="jogo jogo-palpitar">
+              <Confronto jogo={jogo} cores={dados.cores}>
+                <CampoPlacar jogo={jogo} quem={nome} valor={editor.valor(linha(jogo))} onMudar={(v) => editor.mudar(linha(jogo), v)} />
+                <small>{jogo.situacao === "adiado" ? "Adiado" : horaDe(jogo) ?? (jogo.semHora && "Hora a definir")}</small>
+              </Confronto>
+            </li>
+          )}
+        </GruposDeJogos>
+        {visiveis.verFuturos && (
+          <button type="button" className="botao-contorno" onClick={visiveis.verFuturos}>Ver mais dias à frente</button>
+        )}
+      </div>
+      <div className="salvar">
+        {editor.erro && <Mensagem tipo="error">{editor.erro}</Mensagem>}
+        {editor.confirmacao ? <Confirmacao {...editor.confirmacao} /> : <button className="botao">Salvar palpites</button>}
+      </div>
     </form>
   );
 }
 
-export default function PaginaPalpitar({ dados, onSalvar, onNovaPartida }) {
+export default function PaginaPalpitar({ dados, agora, onSalvar, onEscolherLigas }) {
   const participantes = listarParticipantes(dados.palpites);
   const [escolhida, setEscolhida] = useState(participantes[0] ?? NOVA);
   const [salvo, setSalvo] = useState(null);
   const pessoa = participantes.find((p) => normalizar(p) === normalizar(escolhida)) ?? NOVA;
-  const abertos = dados.jogos.filter((j) => !j.resultado);
+  const abertos = dados.jogos.filter((j) => !palpiteFechado(j, agora));
+  const visiveis = useJogosVisiveis(abertos, agora);
 
   if (abertos.length === 0) {
     return (
       <div className="convite">
         <h2>Nenhum jogo aberto para palpites</h2>
-        <p>Os palpites fecham quando o resultado é lançado. Cadastre a próxima partida para continuar.</p>
-        <button type="button" className="botao" onClick={onNovaPartida}>Cadastrar partida</button>
+        <p>Escolha uma liga para trazer os próximos jogos. Nas ligas, os palpites fecham quando a partida começa.</p>
+        <button type="button" className="botao" onClick={onEscolherLigas}>Escolher ligas</button>
       </div>
     );
   }
@@ -94,10 +100,12 @@ export default function PaginaPalpitar({ dados, onSalvar, onNovaPartida }) {
         <button type="button" aria-pressed={pessoa === NOVA} onClick={() => escolher(NOVA)}>Nova pessoa</button>
       </div>
       {salvo && <Mensagem tipo="success">Palpites de {salvo} salvos.</Mensagem>}
+      <FiltroLigas jogos={abertos} valor={visiveis.liga} onMudar={visiveis.setLiga} />
       <FormPessoa
         key={pessoa}
         pessoa={pessoa}
         abertos={abertos}
+        visiveis={visiveis}
         dados={dados}
         onSalvar={(lista) => {
           setSalvo(null);

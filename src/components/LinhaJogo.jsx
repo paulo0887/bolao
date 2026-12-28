@@ -4,12 +4,22 @@ import Confirmacao from "./Confirmacao";
 import Confronto from "./Confronto";
 import Menu from "./Menu";
 import { horaDe, jaComecou } from "../datas";
-import { calcularPontos, listarParticipantes } from "../regras";
+import { calcularPontos, listarParticipantes, palpiteFechado } from "../regras";
 
 const LIMITE = 8;
+const DEMORA = 5 * 3600000; // tempo de sobra para a fonte trazer o placar
+
+function descrever(jogo, fechado, semPlacar) {
+  if (jogo.situacao === "adiado") return "Adiado";
+  if (jogo.situacao === "cancelado") return "Cancelado";
+  if (semPlacar) return "Sem placar";
+  if (jogo.liga && fechado) return "Em jogo";
+  return jogo.semHora ? "Hora a definir" : null;
+}
+
 const TIPO = { 3: "exato", 1: "certo", 0: "", null: "" };
 
-export default function LinhaJogo({ jogo, palpites, participantes, cores, onAbrir, onExcluir, onDesfazer }) {
+export default function LinhaJogo({ jogo, agora, seguida, palpites, participantes, cores, onAbrir, onExcluir, onDesfazer }) {
   const [confirmar, setConfirmar] = useState(null); // null | "excluir" | "desfazer"
   const [todos, setTodos] = useState(false);
 
@@ -24,18 +34,24 @@ export default function LinhaJogo({ jogo, palpites, participantes, cores, onAbri
   const faltam = participantes.filter((nome) => !jaPalpitaram.has(nome));
   const textoPalpitar =
     doJogo.length === 0 ? "Dar os palpites" : faltam.length === 1 ? `Falta ${faltam[0]}` : `Faltam ${faltam.length} pessoas`;
-  const esperaResultado = !encerrado && (jaComecou(jogo) || !jogo.data);
+  const fechado = palpiteFechado(jogo, agora);
+  const semPlacar =
+    fechado && !encerrado && jogo.situacao !== "cancelado" && new Date(jogo.data).getTime() + DEMORA < agora.getTime();
+  // Nas ligas o placar chega sozinho; o botão só aparece se ele demorar demais.
+  const esperaResultado = jogo.liga ? semPlacar : !encerrado && (jaComecou(jogo, agora) || !jogo.data);
+  const legenda = descrever(jogo, fechado, semPlacar);
 
   const nomeJogo = `${jogo.timeCasa} × ${jogo.timeFora}`;
-  const opcoes = encerrado
-    ? [
-        { texto: "Corrigir placar", acao: () => onAbrir("resultado", jogo.id) },
-        { texto: "Desfazer resultado", acao: () => setConfirmar("desfazer") },
-      ]
-    : [
-        { texto: "Editar palpites", acao: () => onAbrir("palpites", jogo.id) },
-        { texto: "Lançar resultado", acao: () => onAbrir("resultado", jogo.id) },
-      ];
+  const opcoes = [
+    !fechado && { texto: "Editar palpites", acao: () => onAbrir("palpites", jogo.id) },
+    !encerrado && (!jogo.liga || fechado) && { texto: "Lançar resultado", acao: () => onAbrir("resultado", jogo.id) },
+    encerrado && { texto: "Corrigir placar", acao: () => onAbrir("resultado", jogo.id) },
+    encerrado && !jogo.liga && { texto: "Desfazer resultado", acao: () => setConfirmar("desfazer") },
+    encerrado && jogo.liga && jogo.resultadoManual && { texto: "Usar placar automático", acao: () => onDesfazer(jogo.id) },
+    !jogo.liga && { texto: "Editar partida", acao: () => onAbrir("partida", jogo.id) },
+    // Um jogo aberto de liga seguida voltaria na próxima busca.
+    (!seguida || fechado) && { texto: "Excluir partida", perigo: true, acao: () => setConfirmar("excluir") },
+  ].filter(Boolean);
 
   return (
     <ItemAnimado className="jogo">
@@ -46,7 +62,10 @@ export default function LinhaJogo({ jogo, palpites, participantes, cores, onAbri
             <small>Encerrado</small>
           </>
         ) : (
-          <strong className="hora">{horaDe(jogo.data) ?? "×"}</strong>
+          <>
+            <strong className="hora">{horaDe(jogo) ?? "×"}</strong>
+            {legenda && <small>{legenda}</small>}
+          </>
         )}
       </Confronto>
 
@@ -64,7 +83,7 @@ export default function LinhaJogo({ jogo, palpites, participantes, cores, onAbri
             </button>
           </li>
         )}
-        {!encerrado && (doJogo.length === 0 || faltam.length > 0) && (
+        {!fechado && (doJogo.length === 0 || faltam.length > 0) && (
           <li><button type="button" className="botao-contorno" onClick={() => onAbrir("palpites", jogo.id)}>{textoPalpitar}</button></li>
         )}
         {esperaResultado && (
@@ -72,14 +91,7 @@ export default function LinhaJogo({ jogo, palpites, participantes, cores, onAbri
         )}
       </ul>
 
-      <Menu
-        rotulo={`Opções de ${nomeJogo}`}
-        opcoes={[
-          ...opcoes,
-          { texto: "Editar partida", acao: () => onAbrir("partida", jogo.id) },
-          { texto: "Excluir partida", perigo: true, acao: () => setConfirmar("excluir") },
-        ]}
-      />
+      <Menu rotulo={`Opções de ${nomeJogo}`} opcoes={opcoes} />
 
       {confirmar === "excluir" && (
         <Confirmacao

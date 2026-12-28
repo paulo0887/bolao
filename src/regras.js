@@ -1,5 +1,5 @@
 // Regras do bolão. Sem React aqui, para poder testar com `npm test`.
-import { dataValida, ordenarPorData } from './datas.js'
+import { dataValida, jaComecou, ordenarPorData } from './datas.js'
 
 // "Ana", " ana " e "ANA" são a mesma pessoa; "Atlético" e "Atletico", o mesmo time.
 export const normalizar = (texto) =>
@@ -16,7 +16,7 @@ export const corValida = (c) =>
   ehCor(c?.base) && ehCor(c?.detalhe) && PADROES_CAMISA.includes(c?.padrao)
 
 // Nunca repete um id já usado, mesmo com dois cadastros no mesmo milissegundo.
-const novoId = (itens) => Math.max(Date.now(), ...itens.map((i) => i.id + 1))
+export const novoId = (itens) => Math.max(Date.now(), ...itens.map((i) => i.id + 1))
 
 const ERRO_PLACAR = 'Preencha os dois placares com números de 0 a 99.'
 
@@ -65,11 +65,23 @@ export function salvarResultado(dados, { jogoId, placarCasa, placarFora }) {
   if (!dados.jogos.some((j) => j.id === jogoId)) return { erro: 'Esta partida não existe mais.' }
   const resultado = { placarCasa: gols(placarCasa), placarFora: gols(placarFora) }
   if (resultado.placarCasa === null || resultado.placarFora === null) return { erro: ERRO_PLACAR }
-  return { dados: { ...dados, jogos: trocar(dados.jogos, jogoId, { resultado }) } }
+  return { dados: { ...dados, jogos: trocar(dados.jogos, jogoId, { resultado, resultadoManual: true }) } }
 }
 
+// Em jogo de liga, a próxima busca traz de volta o placar da fonte.
 export function desfazerResultado(dados, jogoId) {
-  return { dados: { ...dados, jogos: trocar(dados.jogos, jogoId, { resultado: null }) } }
+  const mudancas = { resultado: null, resultadoManual: false }
+  return { dados: { ...dados, jogos: trocar(dados.jogos, jogoId, mudancas) } }
+}
+
+// Jogo de liga fecha quando começa. Jogo cadastrado à mão, só quando recebe o resultado.
+export function palpiteFechado(jogo, agora = new Date()) {
+  if (jogo.resultado) return true
+  if (!jogo.liga || jogo.situacao === 'adiado') return false
+  if (jogo.situacao) return true // em andamento, encerrado ou cancelado
+  if (!jogo.semHora) return jaComecou(jogo, agora)
+  // Sem horário confirmado, vale até o fim do dia marcado.
+  return new Date(`${jogo.data.slice(0, 10)}T23:59`) < agora
 }
 
 export function acharPalpite(palpites, participante, jogoId) {
@@ -82,7 +94,7 @@ const vazio = ({ placarCasa, placarFora }) =>
 
 // Salva vários palpites de uma vez: cria, atualiza ou, com os dois campos vazios, remove.
 // Se um deles tiver erro, nada é salvo.
-export function salvarPalpites(dados, linhas) {
+export function salvarPalpites(dados, linhas, agora = new Date()) {
   let palpites = dados.palpites
   let mexeu = false
   for (const linha of linhas) {
@@ -91,6 +103,9 @@ export function salvarPalpites(dados, linhas) {
     const jogo = dados.jogos.find((j) => j.id === linha.jogoId)
     if (!jogo) return { erro: 'Uma das partidas não existe mais.' }
     if (jogo.resultado) return { erro: `${jogo.timeCasa} × ${jogo.timeFora} já tem resultado.` }
+    if (palpiteFechado(jogo, agora)) {
+      return { erro: `${jogo.timeCasa} × ${jogo.timeFora} já começou e não aceita mais palpites.` }
+    }
 
     const atual = acharPalpite(palpites, nome, jogo.id)
     if (vazio(linha)) {

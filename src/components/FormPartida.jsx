@@ -47,12 +47,12 @@ export default function FormPartida({ jogo, cores, onSalvar, onPronto }) {
   const corDe = (nome) => escolhas[normalizar(nome)] ?? corDoTime(nome, cores);
   const escolherCor = (nome) => (cor) => setEscolhas({ ...escolhas, [normalizar(nome)]: cor });
 
-  const enviar = (e) => {
+  const enviar = async (e) => {
     e.preventDefault();
     const mexidas = [timeCasa, timeFora]
       .filter((nome) => escolhas[normalizar(nome)])
       .map((nome) => ({ nome, ...escolhas[normalizar(nome)] }));
-    const falha = onSalvar({ id: jogo?.id, timeCasa, timeFora, data, cores: mexidas });
+    const falha = await onSalvar({ id: jogo?.id, timeCasa, timeFora, data, cores: mexidas });
     setErro(falha);
     if (!falha) onPronto();
   };

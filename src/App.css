@@ -236,6 +236,78 @@ main > .alert { margin-bottom: 16px; }
 .dias button:hover { color: var(--cal); }
 .dias [aria-pressed='true'] { color: var(--cal); border-color: var(--cartao); }
 
+/* BOLÕES ONLINE */
+.perfil { margin-left: auto; display: flex; align-items: center; gap: 12px; font-weight: 600; }
+
+.estreito { max-width: 640px; margin: 0 auto; padding: 32px 16px 48px; }
+.estreito > h2 { margin-bottom: 16px; }
+.estreito > form { display: grid; gap: 16px; }
+.estreito > .rodape-janela { margin-bottom: 24px; }
+
+a.botao,
+a.botao-contorno { display: inline-flex; align-items: center; }
+button:disabled { opacity: 0.7; cursor: progress; }
+
+.capa { display: grid; justify-items: start; gap: 16px; padding-top: 56px; }
+.capa h2 { font-size: clamp(38px, 6vw, 44px); line-height: 1.05; }
+.capa p { max-width: 44ch; color: var(--apagado); }
+
+.google {
+  min-height: 48px;
+  padding: 0 24px;
+  font-weight: 600;
+  color: #1f1f1f;
+  background: #fff;
+  border-radius: 4px;
+}
+
+.google:hover { background: #e6ece6; }
+
+.voltar { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--apagado); }
+.voltar:hover { color: var(--cal); }
+.voltar::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  transform: rotate(45deg);
+}
+
+.bolao {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 16px;
+  background: var(--faixa);
+}
+
+li:nth-child(even) > .bolao,
+.bolao:nth-child(even) { background: var(--faixa2); }
+a.bolao:hover { box-shadow: inset 4px 0 var(--cartao); }
+.bolao strong { font: 600 20px/1.2 var(--destaque); overflow-wrap: anywhere; }
+.bolao b { font: 700 24px/1.2 var(--destaque); text-align: right; }
+.bolao .aviso { color: var(--cartao); }
+
+.cartao-codigo { padding: 16px 24px; color: var(--tinta); background: var(--cartao); border-radius: 4px; }
+main > .cartao-codigo { margin-bottom: 24px; }
+.cartao-codigo output { display: block; font: 700 44px/1.1 var(--destaque); letter-spacing: 0.04em; user-select: all; }
+.botao-escuro { min-height: 44px; margin-top: 12px; padding: 0 20px; font-weight: 600; color: var(--cal); background: var(--gramado); border-radius: 4px; }
+.botao-escuro:hover { background: var(--faixa2); }
+.codigo-campo { min-height: 56px; font: 700 30px/1.2 var(--destaque); text-transform: uppercase; letter-spacing: 0.04em; }
+
+.sala-topo { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 16px; }
+.sala-topo .voltar { flex-basis: 100%; }
+.sala-topo h2 { flex: 1; min-width: 160px; overflow-wrap: anywhere; }
+.sala-acoes { display: flex; gap: 8px; }
+.sala-acoes .botao-contorno { min-height: 40px; }
+
+.turma { display: grid; gap: 16px; }
+.turma .btn-sm { justify-self: start; }
+.palpites:empty { display: none; }
+
 /* LIGAS */
 .filtro {
   display: flex;
@@ -567,6 +639,10 @@ main > .alert { margin-bottom: 16px; }
 
   .miolo { display: block; padding: 12px 0 96px; }
   .dias { margin-bottom: 16px; }
+  .sala-topo { padding: 0 16px; }
+  .sala-acoes .botao-contorno { min-height: 44px; }
+  main > .cartao-codigo { margin: 0 12px 16px; }
+  .perfil span { display: none; }
   .grupo-topo,
   .liga h3,
   .filtro,

@@ -10,6 +10,7 @@ export function useEditorPalpites({ linhas, palpites, onSalvar, onPronto }) {
   const [mudancas, setMudancas] = useState({})
   const [erro, setErro] = useState(null)
   const [confirmar, setConfirmar] = useState(false)
+  const [salvando, setSalvando] = useState(false)
 
   const salvo = (l) => acharPalpite(palpites, l.participante, l.jogoId)
   const valor = (l) => {
@@ -25,8 +26,11 @@ export function useEditorPalpites({ linhas, palpites, onSalvar, onPronto }) {
   const alteradas = linhas.filter((l) => mudancas[l.id])
   const removidos = alteradas.filter((l) => estaVazio(mudancas[l.id]) && salvo(l)).length
 
-  const salvar = () => {
-    const falha = onSalvar(alteradas.map((l) => ({ ...l, ...mudancas[l.id] })))
+  // `onSalvar` devolve a mensagem de erro ou null; no bolão online, só depois que o servidor responde.
+  const salvar = async () => {
+    setSalvando(true)
+    const falha = await onSalvar(alteradas.map((l) => ({ ...l, ...mudancas[l.id] })))
+    setSalvando(false)
     setErro(falha)
     setConfirmar(false)
     if (falha) return
@@ -36,6 +40,7 @@ export function useEditorPalpites({ linhas, palpites, onSalvar, onPronto }) {
 
   const enviar = (e) => {
     e.preventDefault()
+    if (salvando) return
     setErro(null)
     if (removidos > 0) setConfirmar(true)
     else salvar()
@@ -48,5 +53,5 @@ export function useEditorPalpites({ linhas, palpites, onSalvar, onPronto }) {
     onCancelar: () => setConfirmar(false),
   }
 
-  return { valor, mudar, enviar, erro, setErro, confirmacao }
+  return { valor, mudar, enviar, erro, setErro, confirmacao, salvando, mudou: alteradas.length > 0 }
 }

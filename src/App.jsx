@@ -1,38 +1,26 @@
-import '@fontsource/barlow/latin-400.css'
-import '@fontsource/barlow/latin-600.css'
-import '@fontsource/barlow-semi-condensed/latin-600.css'
-import '@fontsource/barlow-semi-condensed/latin-700.css'
-import './App.css'
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { MotionConfig } from 'motion/react'
 import Classificacao from './components/Classificacao'
 import FormLigas from './components/FormLigas'
 import FormPalpitesJogo from './components/FormPalpitesJogo'
 import FormPartida from './components/FormPartida'
 import FormResultado from './components/FormResultado'
+import { IconeClassificacao, IconeJogos, IconePalpitar } from './components/icones'
 import Janela from './components/Janela'
 import PaginaJogos from './components/PaginaJogos'
 import PaginaPalpitar from './components/PaginaPalpitar'
 import * as regras from './regras'
 import { definirLigas } from './sincronizar'
 import { useAgora } from './useAgora'
+import { useCelular } from './useCelular'
 import { useSincronia } from './useSincronia'
 import { CHAVE, carregar, interpretar, salvar } from './armazenamento'
 
 const ABAS = [
-  { id: 'jogos', label: 'Jogos', icone: <><path d="M3 5h18v14H3zM12 5v14" /><circle cx="12" cy="12" r="3" /></> },
-  { id: 'palpitar', label: 'Palpitar', icone: <path d="M4 20l1-5L16 4l4 4L9 19z" /> },
+  { id: 'jogos', label: 'Jogos', Icone: IconeJogos },
+  { id: 'palpitar', label: 'Palpitar', Icone: IconePalpitar },
 ]
-const ABA_CLASSIFICACAO = {
-  id: 'classificacao', label: 'Classificação', icone: <path d="M4 20v-7h5v7M9 20V5h6v15M15 20V10h5v10" />,
-}
-
-// No celular a classificação vira uma aba; mesma largura usada no App.css.
-const telaPequena = window.matchMedia('(max-width: 800px)')
-const observarTela = (avisar) => {
-  telaPequena.addEventListener('change', avisar)
-  return () => telaPequena.removeEventListener('change', avisar)
-}
+const ABA_CLASSIFICACAO = { id: 'classificacao', label: 'Classificação', Icone: IconeClassificacao }
 
 const AVISO_NAO_SALVOU = 'Não foi possível salvar neste navegador. As últimas mudanças vão sumir ao fechar a página.'
 
@@ -42,7 +30,7 @@ function App() {
   const [aviso, setAviso] = useState(inicial.aviso)
   const [abaAtiva, setAbaAtiva] = useState('jogos')
   const [janela, setJanela] = useState(null) // { tipo: 'ligas' | 'partida' | 'palpites' | 'resultado', jogoId }
-  const celular = useSyncExternalStore(observarTela, () => telaPequena.matches)
+  const celular = useCelular()
 
   const agora = useAgora()
 
@@ -98,10 +86,10 @@ function App() {
           <h1>Bolão</h1>
         </div>
         <nav aria-label="Principal">
-          {abas.map(({ id, label, icone }) => (
-            <button key={id} type="button" aria-current={aba === id ? 'page' : undefined} onClick={() => setAbaAtiva(id)}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">{icone}</svg>
-              {label}
+          {abas.map((a) => (
+            <button key={a.id} type="button" aria-current={aba === a.id ? 'page' : undefined} onClick={() => setAbaAtiva(a.id)}>
+              <a.Icone />
+              {a.label}
             </button>
           ))}
         </nav>

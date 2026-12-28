@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia: bolões com código</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+/* Prévia clicável, com pessoas e placares de exemplo. Nada é salvo nem enviado. Abrir pelo servidor do projeto. */
+@layer base{*{box-sizing:border-box;margin:0;padding:0}button,input{font:inherit;color:inherit;background:none;border:0}ul,ol{list-style:none}a{color:inherit;text-decoration:none}fieldset{border:0}}
+@font-face{font-family:Barlow;font-weight:400;src:url(/node_modules/@fontsource/barlow/files/barlow-latin-400-normal.woff2)}
+@font-face{font-family:Barlow;font-weight:600;src:url(/node_modules/@fontsource/barlow/files/barlow-latin-600-normal.woff2)}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:600;src:url(/node_modules/@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-600-normal.woff2)}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:700;src:url(/node_modules/@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-700-normal.woff2)}
+</style>
+<link rel="stylesheet" href="/src/App.css">
+<style>
+.tarja{padding:8px 16px;font-size:14px;text-align:center;color:var(--tinta);background:var(--cal)}
+[hidden]{display:none!important}
+.perfil{margin-left:auto;display:flex;align-items:center;gap:8px;font-weight:600}
+.inicial{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--faixa2);font-weight:600}
+.estreito{max-width:640px;margin:0 auto;padding:32px 16px 48px}
+.estreito>h2{margin-bottom:16px}
+.capa{display:grid;gap:16px;justify-items:start;padding-top:56px}
+.capa h2{font-size:44px;line-height:1.05}
+.capa p{max-width:44ch;color:var(--apagado)}
+.google{min-height:48px;padding:0 24px;font-weight:600;color:#1f1f1f;background:#fff;border-radius:4px}
+.google:hover{background:#e6ece6}
+.acoes-topo{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:24px}
+.acoes-topo .botao-contorno,.linha-codigo .botao-contorno{min-height:44px}
+.bolao{display:grid;grid-template-columns:1fr auto;gap:4px 16px;width:100%;padding:16px;text-align:left;background:var(--faixa)}
+li:nth-child(even)>.bolao{background:var(--faixa2)}
+.bolao:hover{box-shadow:inset 4px 0 var(--cartao)}
+.bolao strong{font:600 20px/1.2 var(--destaque)}
+.bolao b{font:700 24px/1.2 var(--destaque)}
+.bolao small:last-child{text-align:right}
+.bolao .aviso{color:var(--cartao)}
+.form{display:grid;gap:16px}
+.cartao-codigo{padding:24px;color:var(--tinta);background:var(--cartao);border-radius:4px}
+.cartao-codigo output{display:block;font:700 44px/1.1 var(--destaque);letter-spacing:.04em}
+.linha-codigo{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0 24px}
+.codigo-campo{font:700 30px/1.2 var(--destaque);text-transform:uppercase;letter-spacing:.04em;min-height:56px}
+.sala-topo{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:16px}
+.sala-topo .botao-contorno{margin-left:auto;min-height:40px}
+.voltar{color:var(--apagado);font-weight:600;min-height:44px}
+.voltar:hover{color:var(--cal)}
+.palpite.fechado b{color:var(--apagado)}
+.jogo .palpites{margin-top:12px}
+.meio .campo-placar{display:inline-flex}
+.eu{box-shadow:inset 3px 0 var(--cartao)}
+@media(max-width:800px){.capa h2{font-size:38px}.sala-topo{padding:0 16px}.nome-perfil{display:none}header nav{display:none}}
+</style>
+</head>
+<body>
+<p class="tarja">Prévia com dados de exemplo. Clique nos botões para navegar; nada é salvo.</p>
+<header>
+  <div class="marca"><img src="/favicon.svg" alt="" width="34" height="34"><h1>Bolão</h1></div>
+  <div class="perfil" id="perfil" hidden><span class="nome-perfil">Ana</span><span class="inicial" aria-hidden="true">A</span></div>
+</header>
+
+<main id="telas">
+<section data-tela="entrar" class="estreito capa">
+  <h2>Monte o bolão, mande o código e chame a turma</h2>
+  <p>Escolha as ligas, dê seus palpites e acompanhe a classificação de cada bolão. Os resultados entram sozinhos.</p>
+  <button class="google" data-ir="boloes">Entrar com Google</button>
+</section>
+
+<section data-tela="boloes" class="estreito" hidden>
+  <h2>Meus bolões</h2>
+  <div class="acoes-topo"><button class="botao" data-ir="criar">Criar bolão</button><button class="botao-contorno" data-ir="codigo">Entrar com código</button></div>
+  <ul>
+    <li><button class="bolao" data-ir="sala"><strong>Turma do trabalho</strong><b>1º</b><small class="aviso">Faltam 2 palpites seus para hoje</small><small>de 5 pessoas</small></button></li>
+    <li><button class="bolao" data-ir="sala"><strong>Família</strong><b>3º</b><small>Brasileirão A e Champions League</small><small>de 8 pessoas</small></button></li>
+  </ul>
+</section>
+
+<section data-tela="criar" class="estreito" hidden>
+  <button class="voltar" data-ir="boloes">Voltar</button>
+  <h2>Criar bolão</h2>
+  <form class="form" data-ir="criado">
+    <label class="rotulo">Nome do bolão<input class="campo" value="Bundesliga da firma"></label>
+    <fieldset class="ligas"><legend>Quais ligas valem?</legend>
+      <label><input type="checkbox"><span>Brasileirão A</span></label><label><input type="checkbox"><span>Brasileirão B</span></label>
+      <label><input type="checkbox" checked><span>Bundesliga</span></label><label><input type="checkbox" checked><span>Champions League</span></label>
+    </fieldset>
+    <p class="ajuda">Na versão final aparecem as 13 ligas.</p>
+    <button class="botao">Criar bolão</button>
+  </form>
+</section>
+
+<section data-tela="criado" class="estreito" hidden>
+  <h2>Bolão criado. Chame a turma</h2>
+  <div class="cartao-codigo"><span>Código do bolão</span><output>GOL-7K4P</output></div>
+  <div class="linha-codigo"><button class="botao-contorno" data-diz="Na versão final, abre o WhatsApp com o convite pronto.">Enviar pelo WhatsApp</button><button class="botao-contorno" data-diz="Na versão final, copia o convite.">Copiar convite</button></div>
+  <p class="ajuda" id="recado" role="status">Quem tiver o código consegue entrar. Você pode trocar o código ou remover alguém quando quiser.</p>
+  <p style="margin-top:24px"><button class="botao" data-ir="sala">Ir para o bolão</button></p>
+</section>
+
+<section data-tela="codigo" class="estreito" hidden>
+  <button class="voltar" data-ir="boloes">Voltar</button>
+  <h2>Entrar com código</h2>
+  <form class="form" data-ir="sala">
+    <label class="rotulo">Código que você recebeu<input class="campo codigo-campo" value="GOL-7K4P" autocomplete="off"></label>
+    <p class="ajuda">Este bolão é “Turma do trabalho”, criado por Bruno, com 4 pessoas.</p>
+    <button class="botao">Entrar no bolão</button>
+  </form>
+</section>
+
+<section data-tela="sala" class="miolo" hidden>
+  <div>
+    <div class="sala-topo"><button class="voltar" data-ir="boloes">Meus bolões</button><h2>Turma do trabalho</h2><button class="botao-contorno" data-ir="criado">Convidar</button></div>
+    <section class="grupo"><div class="grupo-topo"><h2>Hoje</h2><span>exemplo</span></div><div class="liga"><h3>Bundesliga</h3></div>
+      <ul class="jogos" id="abertos"></ul></section>
+    <section class="grupo"><div class="grupo-topo"><h2>Ontem</h2><span>exemplo</span></div>
+      <ul class="jogos" id="fechados"></ul></section>
+  </div>
+  <aside><section class="classificacao"><h2>Classificação</h2><ol id="rank"></ol><p class="ajuda" style="margin-top:12px">Só vale para este bolão.</p></section></aside>
+</section>
+</main>
+
+<script>
+const camisa=(c,d)=>`<svg class="camisa" viewBox="0 0 32 32" aria-hidden="true"><path fill="${c}" d="M9 3 2 7l3 7 3-1v16h16V13l3 1 3-7-7-4c-1 3-3 4-7 4S10 6 9 3z"/>${d?`<path fill="${d}" d="M9 14h14v4H9z"/>`:''}<path class="camisa-contorno" d="M9 3 2 7l3 7 3-1v16h16V13l3 1 3-7-7-4c-1 3-3 4-7 4S10 6 9 3z"/></svg>`
+const jogo=(a,ca,meio,cb,b,chips)=>`<li class="jogo"><div class="confronto"><span class="time casa">${a}</span>${ca}<div class="meio">${meio}</div>${cb}<span class="time">${b}</span></div><ul class="palpites">${chips}</ul></li>`
+const campos=(a,b,h)=>`<span class="campo-placar"><input class="gol" inputmode="numeric" aria-label="Gols do time da casa" value="${a}"><span>×</span><input class="gol" inputmode="numeric" aria-label="Gols do visitante" value="${b}"></span><small>${h}</small>`
+const oculto=n=>`<li class="palpite fechado">${n} <b>já palpitou</b></li>`
+const chip=(n,p,t,x)=>`<li class="palpite ${t}">${n} <b>${p}</b><span>${x}</span></li>`
+abertos.innerHTML=jogo('Dortmund',camisa('#fde100'),campos(2,1,'16:30'),camisa('#d3122a'),'Mainz',oculto('Bruno')+oculto('Carla'))+jogo('Colônia',camisa('#ffffff','#d3122a'),campos('','','18:30'),camisa('#d3122a'),'Freiburg',oculto('Davi'))
+fechados.innerHTML=jogo('Schalke 04',camisa('#0b3fb5'),'<strong class="placar">2 × 1</strong><small>Encerrado</small>',camisa('#ffffff','#1d9053'),'Gladbach',chip('Ana (você)','2 × 1','exato','+3')+chip('Bruno','1 × 0','certo','+1')+chip('Carla','1 × 1','','0')+chip('Davi','3 × 0','certo','+1'))
+rank.innerHTML=[['1','Ana','14','lider'],['2','Davi','11',''],['3','Bruno','9',''],['4','Carla','6',''],['5','Edu','2','']].map(([p,n,t,c])=>`<li class="${c}"><span class="posicao">${p}</span><span class="nome">${n}</span><span></span><span class="pontos"><b>${t}</b> pts</span></li>`).join('')
+const ir=t=>{document.querySelectorAll('[data-tela]').forEach(s=>s.hidden=s.dataset.tela!==t);perfil.hidden=t==='entrar';scrollTo(0,0)}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.diz)recado.textContent=b.dataset.diz;if(b.dataset.ir)ir(b.dataset.ir)})
+document.addEventListener('submit',e=>{e.preventDefault();ir(e.target.dataset.ir)})
+</script>
+</body>
+</html>

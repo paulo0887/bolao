@@ -3,43 +3,24 @@ import ItemAnimado from "./ItemAnimado";
 import Confirmacao from "./Confirmacao";
 import Confronto from "./Confronto";
 import Menu from "./Menu";
-import { horaDe, jaComecou } from "../datas";
-import { calcularPontos, listarParticipantes, palpiteFechado } from "../regras";
-
-const LIMITE = 8;
-const DEMORA = 5 * 3600000; // tempo de sobra para a fonte trazer o placar
-
-function descrever(jogo, fechado, semPlacar) {
-  if (jogo.situacao === "adiado") return "Adiado";
-  if (jogo.situacao === "cancelado") return "Cancelado";
-  if (semPlacar) return "Sem placar";
-  if (jogo.liga && fechado) return "Em jogo";
-  return jogo.semHora ? "Hora a definir" : null;
-}
-
-const TIPO = { 3: "exato", 1: "certo", 0: "", null: "" };
+import Palpites from "./Palpites";
+import { horaDe } from "../datas";
+import { listarParticipantes, palpiteFechado } from "../regras";
+import { descreverJogo, faltaPlacar } from "../situacao";
 
 export default function LinhaJogo({ jogo, agora, seguida, palpites, participantes, cores, onAbrir, onExcluir, onDesfazer }) {
   const [confirmar, setConfirmar] = useState(null); // null | "excluir" | "desfazer"
-  const [todos, setTodos] = useState(false);
 
   const encerrado = Boolean(jogo.resultado);
-  const doJogo = palpites
-    .filter((p) => p.jogoId === jogo.id)
-    .map((p) => ({ ...p, pontos: calcularPontos(jogo, p) }))
-    .sort((a, b) => b.pontos - a.pontos || a.participante.localeCompare(b.participante, "pt-BR"));
-  const visiveis = todos ? doJogo : doJogo.slice(0, LIMITE);
-
+  const doJogo = palpites.filter((p) => p.jogoId === jogo.id);
   const jaPalpitaram = new Set(listarParticipantes(doJogo));
   const faltam = participantes.filter((nome) => !jaPalpitaram.has(nome));
   const textoPalpitar =
     doJogo.length === 0 ? "Dar os palpites" : faltam.length === 1 ? `Falta ${faltam[0]}` : `Faltam ${faltam.length} pessoas`;
   const fechado = palpiteFechado(jogo, agora);
-  const semPlacar =
-    fechado && !encerrado && jogo.situacao !== "cancelado" && new Date(jogo.data).getTime() + DEMORA < agora.getTime();
   // Nas ligas o placar chega sozinho; o botão só aparece se ele demorar demais.
-  const esperaResultado = jogo.liga ? semPlacar : !encerrado && (jaComecou(jogo, agora) || !jogo.data);
-  const legenda = descrever(jogo, fechado, semPlacar);
+  const esperaResultado = faltaPlacar(jogo, agora);
+  const legenda = descreverJogo(jogo, agora);
 
   const nomeJogo = `${jogo.timeCasa} × ${jogo.timeFora}`;
   const opcoes = [
@@ -69,27 +50,14 @@ export default function LinhaJogo({ jogo, agora, seguida, palpites, participante
         )}
       </Confronto>
 
-      <ul className="palpites" aria-label={`Palpites para ${nomeJogo}`}>
-        {visiveis.map((p) => (
-          <li key={p.id} className={`palpite ${TIPO[p.pontos]}`}>
-            {p.participante} <b>{p.placarCasa} × {p.placarFora}</b>
-            {p.pontos !== null && <span>{p.pontos > 0 ? `+${p.pontos}` : "0"}</span>}
-          </li>
-        ))}
-        {doJogo.length > LIMITE && (
-          <li>
-            <button type="button" className="botao-contorno" onClick={() => setTodos(!todos)}>
-              {todos ? "Mostrar menos" : `Ver mais ${doJogo.length - LIMITE}`}
-            </button>
-          </li>
-        )}
+      <Palpites jogo={jogo} palpites={palpites}>
         {!fechado && (doJogo.length === 0 || faltam.length > 0) && (
           <li><button type="button" className="botao-contorno" onClick={() => onAbrir("palpites", jogo.id)}>{textoPalpitar}</button></li>
         )}
         {esperaResultado && (
           <li><button type="button" className="botao-contorno" onClick={() => onAbrir("resultado", jogo.id)}>Lançar resultado</button></li>
         )}
-      </ul>
+      </Palpites>
 
       <Menu rotulo={`Opções de ${nomeJogo}`} opcoes={opcoes} />
 

@@ -1,17 +1,10 @@
-import { useState } from "react";
-import FiltroLigas from "./FiltroLigas";
-import GruposDeJogos from "./GruposDeJogos";
 import LinhaJogo from "./LinhaJogo";
+import ListaDias from "./ListaDias";
 import { nomeDaLiga } from "../ligas";
 import { listarParticipantes } from "../regras";
-import { useJogosVisiveis } from "../useJogosVisiveis";
-
-const contar = (n) => `${n} jogo${n !== 1 ? "s" : ""}`;
 
 export default function PaginaJogos({ dados, agora, buscando, onAbrir, onExcluir, onDesfazer }) {
-  const [diaEscolhido, setDia] = useState(null); // null = todos
   const { jogos, palpites, cores, ligas } = dados;
-  const { liga, setLiga, grupos, verFuturos, verPassados } = useJogosVisiveis(jogos, agora);
 
   if (jogos.length === 0) {
     if (buscando) return <p className="convite" role="status">Buscando os jogos das suas ligas…</p>;
@@ -31,29 +24,12 @@ export default function PaginaJogos({ dados, agora, buscando, onAbrir, onExcluir
     );
   }
 
-  const dia = grupos.some((g) => g.dia === diaEscolhido) ? diaEscolhido : null;
   const participantes = listarParticipantes(palpites);
-  const ontem = grupos.filter((g) => g.distancia === -1);
-  const opcoes = [
-    { dia: null, curto: "Todos", jogos: grupos.flatMap((g) => g.jogos) },
-    ...ontem,
-    ...grupos.filter((g) => !ontem.includes(g)),
-  ];
   const semJogos = ligas.filter((id) => !jogos.some((j) => j.liga === id));
 
   return (
     <>
-      <FiltroLigas jogos={jogos} valor={liga} onMudar={setLiga} />
-
-      <div className="dias" role="group" aria-label="Mostrar jogos de">
-        {opcoes.map((g) => (
-          <button key={g.dia} type="button" aria-pressed={g.dia === dia} onClick={() => setDia(g.dia)}>
-            {g.curto}<small>{contar(g.jogos.length)}</small>
-          </button>
-        ))}
-      </div>
-
-      <GruposDeJogos grupos={grupos.filter((g) => dia === null || g.dia === dia)}>
+      <ListaDias jogos={jogos} agora={agora}>
         {(jogo) => (
           <LinhaJogo
             key={jogo.id}
@@ -68,14 +44,7 @@ export default function PaginaJogos({ dados, agora, buscando, onAbrir, onExcluir
             onDesfazer={onDesfazer}
           />
         )}
-      </GruposDeJogos>
-
-      {dia === null && (verFuturos || verPassados) && (
-        <div className="ver-mais">
-          {verFuturos && <button type="button" className="botao-contorno" onClick={verFuturos}>Ver mais dias à frente</button>}
-          {verPassados && <button type="button" className="botao-contorno" onClick={verPassados}>Ver jogos mais antigos</button>}
-        </div>
-      )}
+      </ListaDias>
 
       {!buscando && semJogos.length > 0 && (
         <p className="nota">Ainda sem próximos jogos: {semJogos.map(nomeDaLiga).join(", ")}. Eles entram aqui quando a tabela sair.</p>

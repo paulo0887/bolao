@@ -1,43 +1,31 @@
 import { useState } from "react";
-import { LIGAS } from "../ligas";
-
-const REGIOES = [...new Set(LIGAS.map((l) => l.regiao))];
-
-function resumo(liga, dados, buscando) {
-  if (!dados.ligas.includes(liga)) return "";
-  const total = dados.jogos.filter((j) => j.liga === liga && !j.resultado).length;
-  if (total > 0) return `${total} jogo${total > 1 ? "s" : ""}`;
-  return buscando ? "Buscando" : "Sem próximos jogos";
-}
+import EscolhaLigas from "./EscolhaLigas";
+import Mensagem from "./Mensagem";
 
 export default function FormLigas({ dados, buscando, onSalvar, onPronto, onCadastrar }) {
   const [marcadas, setMarcadas] = useState(dados.ligas);
+  const [erro, setErro] = useState(null);
 
-  const alternar = (id) =>
-    setMarcadas(marcadas.includes(id) ? marcadas.filter((m) => m !== id) : [...marcadas, id]);
+  const resumo = (liga) => {
+    if (!dados.ligas.includes(liga)) return "";
+    const total = dados.jogos.filter((j) => j.liga === liga && !j.resultado).length;
+    if (total > 0) return `${total} jogo${total > 1 ? "s" : ""}`;
+    return buscando ? "Buscando" : "Sem próximos jogos";
+  };
 
-  const enviar = (e) => {
+  const enviar = async (e) => {
     e.preventDefault();
-    onSalvar(marcadas);
-    onPronto();
+    const falha = await onSalvar(marcadas);
+    setErro(falha);
+    if (!falha) onPronto();
   };
 
   return (
     <form onSubmit={enviar}>
       <p className="ajuda">Os jogos e os resultados destas ligas aparecem sozinhos. No mata-mata, vale o placar dos 90 minutos.</p>
-      {REGIOES.map((regiao) => (
-        <fieldset key={regiao} className="ligas">
-          <legend>{regiao}</legend>
-          {LIGAS.filter((l) => l.regiao === regiao).map(({ id, nome }) => (
-            <label key={id}>
-              <input type="checkbox" checked={marcadas.includes(id)} onChange={() => alternar(id)} />
-              <span>{nome}</span>
-              <small>{resumo(id, dados, buscando)}</small>
-            </label>
-          ))}
-        </fieldset>
-      ))}
+      <EscolhaLigas marcadas={marcadas} onMudar={setMarcadas} resumo={resumo} />
       <p className="ajuda">Se você desmarcar uma liga, os jogos que já têm palpites continuam no bolão.</p>
+      {erro && <Mensagem tipo="error">{erro}</Mensagem>}
       <div className="rodape-janela">
         <button className="botao">Salvar ligas</button>
         <button type="button" className="botao-contorno" onClick={onCadastrar}>Cadastrar outro jogo</button>

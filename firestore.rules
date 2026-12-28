@@ -1,0 +1,91 @@
+rules_version = '2';
+
+// Quem pode ler e gravar o quê. É o servidor que confere, com o relógio dele.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function logado() { return request.auth != null; }
+    function eu() { return request.auth.uid; }
+    function caminho(b) { return /databases/$(db)/documents/boloes/$(b); }
+    function ehDono(b) { return logado() && get(caminho(b)).data.dono == eu(); }
+    function participa(b) {
+      return logado() && exists(/databases/$(db)/documents/boloes/$(b)/participantes/$(eu()));
+    }
+    function texto(valor, maximo) { return valor is string && valor.size() > 0 && valor.size() <= maximo; }
+    function codigoValido(c) { return c.matches('^[A-Z]{3}-[A-Z0-9]{5}$'); }
+
+    // Dá para abrir um código que se conhece, mas não listar os que existem.
+    match /codigos/{c} {
+      allow get: if logado();
+      allow create: if logado() && codigoValido(c)
+        && request.resource.data.keys().hasOnly(['bolao', 'nome', 'dono', 'donoNome'])
+        && texto(request.resource.data.nome, 60) && texto(request.resource.data.donoNome, 40)
+        && request.resource.data.dono == eu()
+        && getAfter(caminho(request.resource.data.bolao)).data.dono == eu()
+        && getAfter(caminho(request.resource.data.bolao)).data.codigo == c;
+      allow delete: if logado() && resource.data.dono == eu();
+    }
+
+    // Lista particular de "Meus bolões".
+    match /usuarios/{u}/boloes/{b} {
+      allow read, write: if logado() && u == eu();
+    }
+
+    match /boloes/{b} {
+      function bolaoValido() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['nome', 'dono', 'codigo', 'ligas', 'cores', 'criadoEm'])
+          && texto(d.nome, 60) && d.dono == eu() && codigoValido(d.codigo)
+          && d.ligas is list && d.ligas.size() <= 20 && d.cores is map
+          && getAfter(/databases/$(db)/documents/codigos/$(d.codigo)).data.bolao == b;
+      }
+      allow get: if participa(b);
+      allow create: if logado() && bolaoValido();
+      allow update: if logado() && resource.data.dono == eu() && bolaoValido();
+
+      match /participantes/{u} {
+        allow read: if participa(b);
+        allow create: if logado() && u == eu()
+          && request.resource.data.keys().hasOnly(['nome', 'codigo', 'entrouEm'])
+          && texto(request.resource.data.nome, 40)
+          && request.resource.data.codigo == getAfter(caminho(b)).data.codigo;
+        allow update: if logado() && u == eu() && texto(request.resource.data.nome, 40)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome']);
+        // Cada um pode sair; o dono pode remover os outros, mas não a si mesmo.
+        allow delete: if logado() && (u == eu()) != ehDono(b);
+      }
+
+      // Cópia particular dos próprios palpites, para abrir a página com uma leitura só.
+      match /meus/{u} {
+        allow read, write: if participa(b) && u == eu();
+      }
+
+      // Em quais jogos a pessoa já palpitou, sem os placares.
+      match /marcas/{u} {
+        allow read: if participa(b);
+        allow create, update: if participa(b) && u == eu()
+          && request.resource.data.keys().hasOnly(['jogos']) && request.resource.data.jogos is list;
+        allow delete: if logado() && (u == eu() || ehDono(b));
+      }
+
+      // A lista de jogos de cada liga. `fecha` é a hora em que os palpites param e aparecem.
+      match /ligas/{l} {
+        allow read: if participa(b);
+        allow write: if logado() && getAfter(caminho(b)).data.dono == eu();
+
+        match /jogos/{j}/palpites/{u} {
+          function jogo() { return get(/databases/$(db)/documents/boloes/$(b)/ligas/$(l)).data.jogos.get(j, null); }
+          function fechou() { return jogo() != null && jogo().fecha != null && request.time >= jogo().fecha; }
+          function aberto() { return jogo() != null && (jogo().fecha == null || request.time < jogo().fecha); }
+          function gol(n) { return n is int && n >= 0 && n <= 99; }
+
+          allow get: if participa(b) && (u == eu() || fechou());
+          allow list: if participa(b) && fechou();
+          allow create, update: if participa(b) && u == eu() && aberto()
+            && request.resource.data.keys().hasOnly(['placarCasa', 'placarFora'])
+            && gol(request.resource.data.placarCasa) && gol(request.resource.data.placarFora);
+          allow delete: if participa(b) && u == eu() && aberto();
+        }
+      }
+    }
+  }
+}

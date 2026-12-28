@@ -10,9 +10,9 @@ export default function FormResultado({ jogo, cores, onSalvar, onPronto }) {
   });
   const [erro, setErro] = useState(null);
 
-  const enviar = (e) => {
+  const enviar = async (e) => {
     e.preventDefault();
-    const falha = onSalvar({ jogoId: jogo.id, ...valor });
+    const falha = await onSalvar({ jogoId: jogo.id, ...valor });
     setErro(falha);
     if (!falha) onPronto();
   };

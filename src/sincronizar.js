@@ -6,7 +6,8 @@ const MESES_A_FRENTE = 2
 
 const mesDe = (data) => `${data.getFullYear()}${String(data.getMonth() + 1).padStart(2, '0')}`
 
-const jogosComPalpite = (dados) => new Set(dados.palpites.map((p) => p.jogoId))
+// `marcados` existe no bolão online: jogos com palpites que ainda estão escondidos.
+const jogosComPalpite = (dados) => new Set([...dados.palpites.map((p) => p.jogoId), ...(dados.marcados ?? [])])
 
 // Jogos de liga com palpites que ainda esperam o resultado.
 export function esperandoResultado(dados) {
@@ -49,7 +50,7 @@ export function definirLigas(dados, ligas, agora = new Date()) {
 }
 
 function juntar(salvo, { externo, liga, timeCasa, timeFora, data, semHora, situacao, resultado }) {
-  const jogo = { ...salvo, externo, liga, timeCasa, timeFora, data, semHora, situacao }
+  const jogo = { ...salvo, externo, liga, timeCasa, timeFora, data, semHora, situacao, fecha: undefined }
   // Um placar corrigido à mão vale mais que o da fonte, e placar nenhum não apaga o que já existe.
   if (!salvo.resultadoManual && resultado) jogo.resultado = resultado
   return jogo

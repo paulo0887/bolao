@@ -77,6 +77,8 @@ export function desfazerResultado(dados, jogoId) {
 // Jogo de liga fecha quando começa. Jogo cadastrado à mão, só quando recebe o resultado.
 export function palpiteFechado(jogo, agora = new Date()) {
   if (jogo.resultado) return true
+  // No bolão online, quem define a hora é o que está gravado no servidor.
+  if (jogo.fecha !== undefined) return jogo.fecha !== null && jogo.fecha <= agora.getTime()
   if (!jogo.liga || jogo.situacao === 'adiado') return false
   if (jogo.situacao) return true // em andamento, encerrado ou cancelado
   if (!jogo.semHora) return jaComecou(jogo, agora)
@@ -150,14 +152,14 @@ export function calcularPontos(jogo, palpite) {
 }
 
 // Desempate por placares exatos. Quem empata em tudo divide a mesma posição.
-export function montarRanking({ jogos, palpites }) {
-  const pessoas = new Map()
+// `participantes` (opcional) inclui quem ainda não palpitou; no online cada um é identificado pelo uid.
+export function montarRanking({ jogos, palpites, participantes = [] }) {
+  const nova = (chave, participante) => ({ chave, participante, pontos: 0, palpites: 0, exatos: 0, forma: [] })
+  const pessoas = new Map(participantes.map(({ uid, nome }) => [uid, nova(uid, nome)]))
   for (const jogo of ordenarPorData(jogos)) {
     for (const p of palpites.filter((p) => p.jogoId === jogo.id)) {
-      const chave = normalizar(p.participante)
-      const pessoa = pessoas.get(chave) ?? {
-        chave, participante: p.participante, pontos: 0, palpites: 0, exatos: 0, forma: [],
-      }
+      const chave = p.uid ?? normalizar(p.participante)
+      const pessoa = pessoas.get(chave) ?? nova(chave, p.participante)
       pessoa.palpites += 1
       const pontos = calcularPontos(jogo, p)
       if (pontos !== null) {

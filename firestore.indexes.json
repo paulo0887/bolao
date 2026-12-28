@@ -1,0 +1,9 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "ligas", "fieldPath": "jogos", "indexes": [] },
+    { "collectionGroup": "meus", "fieldPath": "palpites", "indexes": [] },
+    { "collectionGroup": "marcas", "fieldPath": "jogos", "indexes": [] },
+    { "collectionGroup": "boloes", "fieldPath": "cores", "indexes": [] }
+  ]
+}

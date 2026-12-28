@@ -1,7 +1,7 @@
 import * as motion from "motion/react-client";
 import Forma from "./Forma";
 
-export default function Classificacao({ ranking }) {
+export default function Classificacao({ ranking, uid }) {
   return (
     <section className="classificacao">
       <h2>Classificação</h2>
@@ -20,7 +20,7 @@ export default function Classificacao({ ranking }) {
                 className={lider ? "lider" : ""}
               >
                 <span className="posicao">{pessoa.posicao}</span>
-                <span className="nome">{pessoa.participante}</span>
+                <span className="nome">{pessoa.participante}{uid && pessoa.chave === uid && " (você)"}</span>
                 <Forma pontos={pessoa.forma.slice(-5)} />
                 <span className="pontos"><b>{pessoa.pontos}</b> {pessoa.pontos === 1 ? "pt" : "pts"}</span>
               </motion.li>

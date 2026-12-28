@@ -1,26 +1,29 @@
-import CadastroJogos from './components/CadastroJogos'
-import FormPalpite from './components/FormPalpite'
+import '@fontsource/barlow/latin-400.css'
+import '@fontsource/barlow/latin-600.css'
+import '@fontsource/barlow-semi-condensed/latin-600.css'
+import '@fontsource/barlow-semi-condensed/latin-700.css'
 import './App.css'
-import { MotionConfig } from 'motion/react'
-import * as motion from 'motion/react-client'
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import ListaJogos from './components/ListaJogos'
-import ListaPalpites from './components/ListaPalpites'
-import ResultadoJogo from './components/ResultadoJogo'
-import ListaResultados from './components/ListaResultados'
-import Placar from './components/Placar'
+import { MotionConfig } from 'motion/react'
+import Classificacao from './components/Classificacao'
+import FormPalpitesJogo from './components/FormPalpitesJogo'
+import FormPartida from './components/FormPartida'
+import FormResultado from './components/FormResultado'
+import Janela from './components/Janela'
+import PaginaJogos from './components/PaginaJogos'
+import PaginaPalpitar from './components/PaginaPalpitar'
 import * as regras from './regras'
-import { ordenarPorData } from './datas'
 import { CHAVE, carregar, interpretar, salvar } from './armazenamento'
 
 const ABAS = [
-  { id: 'partidas',   label: 'Partidas' },
-  { id: 'palpites',   label: 'Palpites' },
-  { id: 'resultados', label: 'Resultados' },
+  { id: 'jogos', label: 'Jogos', icone: <><path d="M3 5h18v14H3zM12 5v14" /><circle cx="12" cy="12" r="3" /></> },
+  { id: 'palpitar', label: 'Palpitar', icone: <path d="M4 20l1-5L16 4l4 4L9 19z" /> },
 ]
-const ABA_PLACAR = { id: 'placar', label: 'Placar' }
+const ABA_CLASSIFICACAO = {
+  id: 'classificacao', label: 'Classificação', icone: <path d="M4 20v-7h5v7M9 20V5h6v15M15 20V10h5v10" />,
+}
 
-// No celular o placar vira uma aba; mesma largura usada no App.css.
+// No celular a classificação vira uma aba; mesma largura usada no App.css.
 const telaPequena = window.matchMedia('(max-width: 800px)')
 const observarTela = (avisar) => {
   telaPequena.addEventListener('change', avisar)
@@ -33,10 +36,9 @@ function App() {
   const [inicial] = useState(carregar)
   const [dados, setDados] = useState(inicial.dados)
   const [aviso, setAviso] = useState(inicial.aviso)
-  const [abaAtiva, setAbaAtiva] = useState('partidas')
+  const [abaAtiva, setAbaAtiva] = useState('jogos')
+  const [janela, setJanela] = useState(null) // { tipo: 'partida' | 'palpites' | 'resultado', jogoId }
   const celular = useSyncExternalStore(observarTela, () => telaPequena.matches)
-  const { palpites } = dados
-  const jogos = ordenarPorData(dados.jogos)
 
   // Mantém duas abas do navegador iguais, para uma não apagar o que a outra salvou.
   useEffect(() => {
@@ -56,86 +58,66 @@ function App() {
     return null
   }
 
-  const abas = celular ? [...ABAS, ABA_PLACAR] : ABAS
-  const aba = !celular && abaAtiva === 'placar' ? 'partidas' : abaAtiva
-  const placar = <Placar ranking={regras.montarRanking(dados)} />
+  const abrir = (tipo, jogoId) => setJanela({ tipo, jogoId })
+  const fechar = () => setJanela(null)
+  const jogo = dados.jogos.find((j) => j.id === janela?.jogoId)
+
+  const abas = celular ? [...ABAS, ABA_CLASSIFICACAO] : ABAS
+  const aba = !celular && abaAtiva === 'classificacao' ? 'jogos' : abaAtiva
+  const classificacao = <Classificacao ranking={regras.montarRanking(dados)} />
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="app-root">
-      <header className="header">
-        <div className="header-top">
-          <img src="/favicon.svg" alt="" width="36" height="36" />
-          <h1 className="header-title">Bolão</h1>
-          <span className="header-sub">
-            {jogos.length} partida{jogos.length !== 1 ? 's' : ''} · {palpites.length} palpite{palpites.length !== 1 ? 's' : ''}
-          </span>
+      <header>
+        <div className="marca">
+          <img src="/favicon.svg" alt="" width="34" height="34" />
+          <h1>Bolão</h1>
         </div>
-        <nav className="nav">
-          {abas.map(({ id, label }) => (
-            <button
-              key={id}
-              onClick={() => setAbaAtiva(id)}
-              aria-current={aba === id ? 'page' : undefined}
-              className={`nav-btn${aba === id ? ' active' : ''}`}
-            >
+        <nav aria-label="Principal">
+          {abas.map(({ id, label, icone }) => (
+            <button key={id} type="button" aria-current={aba === id ? 'page' : undefined} onClick={() => setAbaAtiva(id)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">{icone}</svg>
               {label}
-              {aba === id && <motion.span layoutId="aba" className="nav-marca" transition={{ duration: 0.25 }} />}
             </button>
           ))}
         </nav>
+        <button type="button" className="botao" onClick={() => abrir('partida')}>Nova partida</button>
       </header>
 
-      <div className="layout">
-        <main className="main-content">
+      <div className="miolo">
+        <main>
           {aviso && <div className="alert alert-error" role="alert">{aviso}</div>}
-          <motion.div
-            key={aba}
-            className="conteudo-aba"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25, ease: 'easeOut' }}
-          >
-          {aba === 'partidas' && (
-            <>
-              <CadastroJogos onAdicionarJogo={aplicar(regras.salvarJogo)} />
-              <ListaJogos
-                jogos={jogos}
-                palpites={palpites}
-                onSalvar={aplicar(regras.salvarJogo)}
-                onRemover={aplicar(regras.removerJogo)}
-              />
-            </>
+          {aba === 'jogos' && (
+            <PaginaJogos
+              dados={dados}
+              onAbrir={abrir}
+              onExcluir={aplicar(regras.removerJogo)}
+              onDesfazer={aplicar(regras.desfazerResultado)}
+            />
           )}
-          {aba === 'palpites' && (
-            <>
-              <FormPalpite jogos={jogos} adicionarPalpite={aplicar(regras.adicionarPalpite)} />
-              <ListaPalpites
-                palpites={palpites}
-                jogos={jogos}
-                calcularPontos={regras.calcularPontos}
-                onEditar={aplicar(regras.editarPalpite)}
-                onRemover={aplicar(regras.removerPalpite)}
-              />
-            </>
+          {aba === 'palpitar' && (
+            <PaginaPalpitar dados={dados} onSalvar={aplicar(regras.salvarPalpites)} onNovaPartida={() => abrir('partida')} />
           )}
-          {aba === 'resultados' && (
-            <>
-              <ResultadoJogo jogos={jogos} onRegistrarResultado={aplicar(regras.salvarResultado)} />
-              <ListaResultados
-                jogos={jogos}
-                onSalvar={aplicar(regras.salvarResultado)}
-                onDesfazer={aplicar(regras.desfazerResultado)}
-              />
-            </>
-          )}
-          {aba === 'placar' && <div className="card">{placar}</div>}
-          </motion.div>
+          {aba === 'classificacao' && classificacao}
         </main>
-
-        {!celular && <aside className="sidebar">{placar}</aside>}
+        {!celular && <aside>{classificacao}</aside>}
       </div>
-    </div>
+
+      {janela?.tipo === 'partida' && (
+        <Janela titulo={jogo ? 'Editar partida' : 'Nova partida'} onFechar={fechar}>
+          <FormPartida jogo={jogo} cores={dados.cores} onSalvar={aplicar(regras.salvarJogo)} onPronto={fechar} />
+        </Janela>
+      )}
+      {janela?.tipo === 'resultado' && jogo && (
+        <Janela titulo={jogo.resultado ? 'Corrigir placar' : 'Lançar resultado'} onFechar={fechar}>
+          <FormResultado jogo={jogo} cores={dados.cores} onSalvar={aplicar(regras.salvarResultado)} onPronto={fechar} />
+        </Janela>
+      )}
+      {janela?.tipo === 'palpites' && jogo && (
+        <Janela titulo="Palpites do jogo" onFechar={fechar}>
+          <FormPalpitesJogo jogo={jogo} dados={dados} onSalvar={aplicar(regras.salvarPalpites)} onPronto={fechar} />
+        </Janela>
+      )}
     </MotionConfig>
   )
 }

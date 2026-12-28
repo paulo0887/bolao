@@ -1,8 +1,10 @@
 // Guarda o bolão no próprio navegador (localStorage).
+import { corValida } from './regras.js'
+
 export const CHAVE = 'bolao:v1'
 const CHAVE_COPIA = 'bolao:v1:copia-com-erro'
 
-const vazio = () => ({ jogos: [], palpites: [] })
+const vazio = () => ({ jogos: [], palpites: [], cores: {} })
 const ehGol = (n) => Number.isInteger(n) && n >= 0 && n <= 99
 const ehPlacar = (p) => ehGol(p?.placarCasa) && ehGol(p?.placarFora)
 
@@ -17,12 +19,17 @@ const ehPalpite = (p, jogos) =>
 export function interpretar(texto) {
   if (texto === null) return { dados: vazio(), ok: true }
   try {
-    const { jogos, palpites } = JSON.parse(texto)
+    // `cores` não existe nos dados salvos por versões antigas.
+    const { jogos, palpites, cores = {} } = JSON.parse(texto)
     const jogosBons = jogos.filter(ehJogo)
     const palpitesBons = palpites.filter((p) => ehPalpite(p, jogosBons))
+    const coresBoas = Object.entries(cores).filter(([, cor]) => corValida(cor))
     return {
-      dados: { jogos: jogosBons, palpites: palpitesBons },
-      ok: jogosBons.length === jogos.length && palpitesBons.length === palpites.length,
+      dados: { jogos: jogosBons, palpites: palpitesBons, cores: Object.fromEntries(coresBoas) },
+      ok:
+        jogosBons.length === jogos.length &&
+        palpitesBons.length === palpites.length &&
+        coresBoas.length === Object.keys(cores).length,
     }
   } catch {
     return { dados: vazio(), ok: false }

@@ -1,11 +1,12 @@
 // Tudo o que lê e grava no banco online. As permissões ficam no firestore.rules.
 import {
-  Timestamp, arrayRemove, arrayUnion, collection, deleteField, doc, getDoc, onSnapshot, serverTimestamp, setDoc,
-  writeBatch,
+  Timestamp, arrayRemove, arrayUnion, collection, deleteField, doc, getDoc, getDocsFromServer, onSnapshot, serverTimestamp,
+  setDoc, writeBatch,
 } from 'firebase/firestore'
 import { collection as colecaoAvulsa, getDocs as consultarAvulso } from 'firebase/firestore/lite'
 import { db, dbAvulso } from './firebase'
-import { gerarCodigo, ligasAlteradas, paraBanco } from './conversao'
+import { LIGAS } from '../ligas'
+import { gerarCodigo, ligasAlteradas, listarPalpites, paraBanco } from './conversao'
 
 const refBolao = (b) => doc(db, 'boloes', b)
 const refCodigo = (c) => doc(db, 'codigos', c)
@@ -117,6 +118,52 @@ export function sairDoBolao(bolao, uid) {
     lote.delete(refAtalho(uid, bolao))
     return lote.commit()
   })
+}
+
+const POR_LOTE = 400 // o banco aceita até 500 gravações por vez
+
+// Só o dono. Primeiro marca o bolão, o que já o fecha para todos; depois limpa. Se parar no meio, dá para chamar de novo.
+export async function apagarBolao(id, uid) {
+  const parte = async (nome) => (await getDocsFromServer(collection(db, 'boloes', id, nome))).docs
+  const apagar = (refs) => tentar(() => {
+    const lote = writeBatch(db)
+    refs.forEach((r) => lote.delete(r))
+    return lote.commit()
+  })
+  const marcar = () => tentar(async () => {
+    const bolao = (await getDoc(refBolao(id))).data()
+    if (bolao.apagado) return
+    const lote = writeBatch(db)
+    lote.update(refBolao(id), { apagado: true })
+    lote.delete(refCodigo(bolao.codigo))
+    await lote.commit()
+  })
+  // Quem participa sai antes de tudo, para ninguém gravar mais nada enquanto os dados somem.
+  const tirarPessoas = async () => (await parte('participantes')).filter((d) => d.id !== uid).map((d) => d.ref)
+  const juntarDados = async () => {
+    const [meus, ligas, marcas] = await Promise.all(['meus', 'ligas', 'marcas'].map(parte))
+    const porId = (docs, campo) => Object.fromEntries(docs.map((d) => [d.id, d.data()[campo] ?? {}]))
+    const palpites = listarPalpites(porId(meus, 'palpites'), porId(ligas, 'jogos'), LIGAS.map((l) => l.id))
+    return [
+      ...palpites.map((p) => doc(db, caminhoPalpites(id, p.liga, p.chave), p.uid)),
+      // Por último: é por elas que se acham os palpites.
+      ...[...meus, ...marcas, ...ligas].map((d) => d.ref),
+    ]
+  }
+  const ultimos = async () => [refPessoa(id, uid), refAtalho(uid, id), refBolao(id)]
+
+  const falha = await marcar()
+  if (falha) return falha
+  for (const etapa of [tirarPessoas, juntarDados, ultimos]) {
+    let refs = []
+    const erroAoLer = await tentar(async () => { refs = await etapa() })
+    if (erroAoLer) return erroAoLer
+    for (let i = 0; i < refs.length; i += POR_LOTE) {
+      const erro = await apagar(refs.slice(i, i + POR_LOTE))
+      if (erro) return erro
+    }
+  }
+  return null
 }
 
 export const esquecerBolao = (uid, bolao) =>

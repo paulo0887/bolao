@@ -76,6 +76,17 @@ export function ligasAlteradas(antes, depois) {
   })
 }
 
+// Todos os palpites guardados: [{ liga, chave, uid }]. `meus` é a cópia particular de cada pessoa: { uid: { chave: placar } }.
+// De um jogo que já saiu da lista não se sabe mais a liga; aí entram todas.
+export function listarPalpites(meus, ligas, todasAsLigas) {
+  return Object.entries(meus).flatMap(([uid, palpites]) =>
+    Object.keys(palpites).flatMap((chave) => {
+      const liga = Object.keys(ligas).find((l) => ligas[l][chave])
+      return (liga ? [liga] : [...todasAsLigas, OUTROS]).map((l) => ({ liga: l, chave, uid }))
+    })
+  )
+}
+
 // Junta tudo o que veio do banco em { jogos, palpites, cores, ligas, marcados, quemPalpitou }.
 export function montarDados({ bolao, ligas, participantes, marcas, meus, revelados, placares, uid, agora }) {
   const nomes = new Map(participantes.map((p) => [p.uid, p.nome]))

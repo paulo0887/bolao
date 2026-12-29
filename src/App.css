@@ -306,6 +306,7 @@ main > .cartao-codigo { margin-bottom: 24px; }
 
 .turma { display: grid; gap: 16px; }
 .turma .btn-sm { justify-self: start; }
+.apagar { display: grid; gap: 12px; padding-top: 16px; border-top: 1px solid var(--risco); }
 .palpites:empty { display: none; }
 
 /* LIGAS */

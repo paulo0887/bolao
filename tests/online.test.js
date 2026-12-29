@@ -94,3 +94,13 @@ test('palpites do formulário: valida, remove vazio e recusa jogo que começou',
   assert.ok(preparar(1, '-1', '0').erro)
   assert.match(preparar(2, '1', '0').erro, /já começou/)
 })
+
+test('apagar: acha todos os palpites, mesmo de jogo que já saiu da lista', () => {
+  const meus = { u1: { 1: PLACAR, 9: PLACAR }, u2: { 2: PLACAR }, u3: {} }
+  const ligas = { 'ger.1': { 1: {} }, outros: { 2: {} } }
+  assert.deepEqual(c.listarPalpites(meus, ligas, ['ger.1', 'bra.1']), [
+    { liga: 'ger.1', chave: '1', uid: 'u1' },
+    { liga: 'ger.1', chave: '9', uid: 'u1' }, { liga: 'bra.1', chave: '9', uid: 'u1' }, { liga: 'outros', chave: '9', uid: 'u1' },
+    { liga: 'outros', chave: '2', uid: 'u2' },
+  ])
+})

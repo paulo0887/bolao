@@ -22,7 +22,7 @@ function gravarCache(id, uid, cache) {
   } catch { /* sem espaço: só lê de novo na próxima vez */ }
 }
 
-// Situação de um bolão ao vivo: { estado: 'carregando' | 'pronto' | 'fora' | 'erro', ... }
+// Situação de um bolão ao vivo: { estado: 'carregando' | 'pronto' | 'apagado' | 'fora' | 'erro', ... }
 export function useBolao(id, uid, agora) {
   const [partes, setPartes] = useState({})
   const [falha, setFalha] = useState(null)
@@ -73,7 +73,7 @@ export function useBolao(id, uid, agora) {
   return {
     ...partes,
     dados,
-    estado: falha ?? (pronto ? 'pronto' : 'carregando'),
+    estado: falha ?? (partes.bolao?.apagado ? 'apagado' : pronto ? 'pronto' : 'carregando'),
     guardarPlacares: (placares) => setCache((c) => ({ ...c, placares: { ...c.placares, ...placares } })),
   }
 }

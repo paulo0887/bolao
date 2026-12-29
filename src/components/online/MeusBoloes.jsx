@@ -27,7 +27,21 @@ function CartaoBolao({ id, nome, conta, agora }) {
       <li className="bolao">
         <strong>{nome}</strong>
         <button type="button" className="botao-contorno" onClick={() => esquecerBolao(conta.uid, id)}>Tirar da lista</button>
-        <small>Você não participa mais deste bolão.</small>
+        <small>Este bolão foi apagado ou você não participa mais dele.</small>
+      </li>
+    );
+  }
+  if (bolao.estado === "apagado") {
+    const dono = bolao.bolao.dono === conta.uid;
+    return (
+      <li className="bolao">
+        <strong>{nome}</strong>
+        {dono ? (
+          <a className="botao-contorno" href={`#/bolao/${id}`}>Terminar de apagar</a>
+        ) : (
+          <button type="button" className="botao-contorno" onClick={() => esquecerBolao(conta.uid, id)}>Tirar da lista</button>
+        )}
+        <small>Este bolão foi apagado.</small>
       </li>
     );
   }

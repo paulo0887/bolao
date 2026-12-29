@@ -138,6 +138,40 @@ test('remover: o dono tira os outros e, com o código trocado, a pessoa não vol
   await deixa(deleteDoc(doc(de('bia'), 'boloes/b1/participantes/bia')))
 })
 
+test('apagar: só quem criou, e só depois de marcar o bolão como apagado', async () => {
+  const [ana, bia] = [de('ana'), de('bia')]
+  await deixa(setDoc(palpite(bia, 'bia', 'aberto'), placar))
+  await deixa(setDoc(doc(bia, 'boloes/b1/meus/bia'), { palpites: { aberto: placar } }))
+  const marcar = (db) => {
+    const lote = writeBatch(db)
+    lote.update(doc(db, 'boloes/b1'), { apagado: true })
+    lote.delete(doc(db, `codigos/${CODIGO}`))
+    return lote.commit()
+  }
+
+  // Com o bolão valendo, nem o dono mexe nos palpites dos outros ou apaga tudo de uma vez.
+  await nega(deleteDoc(palpite(ana, 'bia', 'aberto')))
+  await nega(getDocs(collection(ana, 'boloes/b1/meus')))
+  await nega(deleteDoc(doc(ana, 'boloes/b1')))
+  await nega(updateDoc(doc(bia, 'boloes/b1'), { apagado: true }))
+  await nega(updateDoc(doc(ana, 'boloes/b1'), { apagado: true, nome: 'Outro' }))
+
+  await deixa(marcar(ana))
+  await nega(updateDoc(doc(ana, 'boloes/b1'), { apagado: false }))
+  await nega(criar(ana))
+  await nega(entrar('beto'))
+  await nega(deleteDoc(doc(bia, 'boloes/b1')))
+  await nega(deleteDoc(palpite(bia, 'ana', 'aberto')))
+
+  await deixa(deleteDoc(doc(ana, 'boloes/b1/participantes/bia')))
+  assert.equal((await deixa(getDocs(collection(ana, 'boloes/b1/meus')))).size, 1)
+  await deixa(deleteDoc(palpite(ana, 'bia', 'aberto')))
+  await deixa(deleteDoc(doc(ana, 'boloes/b1/meus/bia')))
+  const fim = writeBatch(ana)
+  for (const c of ['boloes/b1/ligas/ger.1', 'boloes/b1/participantes/ana', 'boloes/b1']) fim.delete(doc(ana, c))
+  await deixa(fim.commit())
+})
+
 test('muitos palpites de várias ligas de uma vez', async () => {
   const dono = de('ana')
   const ligas = Array.from({ length: 13 }, (_, i) => `liga${i}`)

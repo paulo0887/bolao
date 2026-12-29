@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { gravarJogos, gravarPalpites, sairDoBolao } from "../../online/banco";
+import { apagarBolao, gravarJogos, gravarPalpites, sairDoBolao } from "../../online/banco";
 import { chaveDe, prepararPalpites } from "../../online/conversao";
 import { useBolao } from "../../online/useBolao";
 import { irPara } from "../../online/useRota";
@@ -33,23 +33,25 @@ export default function Sala({ id, conta }) {
   const [saindo, setSaindo] = useState(false);
   const [erroAoSair, setErroAoSair] = useState(null);
 
-  // A sala some enquanto a saída é confirmada e volta, com o erro, se não der certo.
-  const sair = async () => {
+  // A sala some enquanto sair ou apagar é confirmado e volta, com o erro, se não der certo.
+  const deixar = (acao) => async () => {
     setSaindo(true);
-    const erro = await sairDoBolao(id, conta.uid);
+    const erro = await acao(id, conta.uid);
     if (!erro) return irPara("");
     setErroAoSair(erro);
     setSaindo(false);
   };
 
   if (sala.estado === "pronto" && !saindo) {
-    return <SalaPronta id={id} uid={conta.uid} agora={agora} sala={sala} avisoInicial={erroAoSair} onSair={sair} />;
+    return <SalaPronta id={id} uid={conta.uid} agora={agora} sala={sala} avisoInicial={erroAoSair} onSair={deixar(sairDoBolao)} onApagar={deixar(apagarBolao)} />;
   }
   return (
     <main className="estreito">
       <a className="voltar" href="#/">Meus bolões</a>
       {sala.estado === "fora" && !saindo ? (
-        <p className="ajuda" role="alert">Você não participa deste bolão. Peça o código a quem criou para entrar.</p>
+        <p className="ajuda" role="alert">Este bolão foi apagado ou você não participa dele. Para entrar, peça o código a quem criou.</p>
+      ) : sala.estado === "apagado" && !saindo ? (
+        <Apagado dono={sala.bolao.dono === conta.uid} erro={erroAoSair} onApagar={deixar(apagarBolao)} />
       ) : sala.estado === "erro" ? (
         <p className="ajuda" role="alert">Não deu para abrir o bolão. Confira a internet e recarregue a página.</p>
       ) : (
@@ -59,7 +61,19 @@ export default function Sala({ id, conta }) {
   );
 }
 
-function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair }) {
+// O bolão já não vale para ninguém, mas a limpeza parou no meio.
+function Apagado({ dono, erro, onApagar }) {
+  if (!dono) return <p className="ajuda" role="alert">Este bolão foi apagado por quem criou.</p>;
+  return (
+    <div className="turma">
+      {erro && <Mensagem tipo="error">{erro}</Mensagem>}
+      <p className="ajuda">Este bolão foi apagado e ninguém mais entra nele, mas a limpeza dos dados não terminou.</p>
+      <button type="button" className="btn-sm btn-sm-danger" onClick={onApagar}>Terminar de apagar</button>
+    </div>
+  );
+}
+
+function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
   const { bolao, participantes, dados, ligas, meus, guardarPlacares } = sala;
   const dono = bolao.dono === uid;
   const celular = useCelular();
@@ -218,7 +232,7 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair }) {
 
       {janela?.tipo === "turma" && (
         <Janela key="turma" titulo="Turma" onFechar={fechar}>
-          <Turma id={id} bolao={bolao} participantes={participantes} uid={uid} onSair={onSair} />
+          <Turma id={id} bolao={bolao} participantes={participantes} uid={uid} onSair={onSair} onApagar={onApagar} />
         </Janela>
       )}
       {janela?.tipo === "ligas" && (

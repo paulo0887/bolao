@@ -50,6 +50,40 @@ test('lê o evento da fonte: mando, placar, situação e times indefinidos', () 
   assert.equal(lerEvento(evento(FIM, { competitors: semTime }), 'x'), null)
 })
 
+test('ao vivo: placar e tempo do momento, sem virar resultado', () => {
+  const vivo = (name, displayClock, state = 'in') => {
+    const e = evento({ name, state, completed: false })
+    e.status.displayClock = displayClock
+    return lerEvento(e, 'x')
+  }
+  const j = vivo('STATUS_FIRST_HALF', "20'")
+  assert.deepEqual([j.resultado, j.aoVivo], [null, { placarCasa: 3, placarFora: 1, tempo: 'Ao vivo, 20 min' }])
+  assert.equal(vivo('STATUS_FIRST_HALF', "45'+2'").aoVivo.tempo, 'Ao vivo, 45+2 min')
+  assert.equal(vivo('STATUS_HALFTIME', "45'").aoVivo.tempo, 'Intervalo')
+  assert.equal(vivo('STATUS_SECOND_HALF', undefined).aoVivo.tempo, 'Ao vivo')
+  assert.match(vivo('STATUS_FIRST_HALF_EXTRA_TIME', "95'").aoVivo.tempo, /Prorrogação/)
+  assert.equal(vivo('STATUS_SCHEDULED', "0'", 'pre').aoVivo, null)
+  assert.equal(lerEvento(evento(FIM), 'x').aoVivo, null)
+})
+
+test('jogo começado: pede o dia, que vale mais que a lista atrasada do mês', async (t) => {
+  const d = palpitar(juntarJogos(VAZIO, [recebido('9', { data: '2027-01-27T22:00' })], TODAS, AGORA).dados, '9').dados
+  assert.deepEqual(montarPedidos(d, false, AGORA), [])
+  const depois = new Date(2027, 0, 27, 22, 30)
+  assert.deepEqual(montarPedidos(d, false, depois).map((p) => p.datas), ['20270127'])
+  const pedidos = montarPedidos(d, true, depois)
+  assert.equal(pedidos.at(-1).datas, '20270127')
+
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    const doDia = url.includes('dates=20270127&')
+    if (doDia) return { ok: true, json: async () => ({ events: [evento(FIM)] }) }
+    await new Promise((r) => setTimeout(r, 5)) // o mês responde por último e atrasado
+    return { ok: true, json: async () => ({ events: [evento({ name: 'STATUS_SECOND_HALF', state: 'in', completed: false })] }) }
+  })
+  const { jogos } = await buscarJogos(pedidos, new Set())
+  assert.equal(jogos[0].situacao, 'encerrado')
+})
+
 test('prorrogação e pênaltis: só valem os 90 minutos', () => {
   assert.equal(lerEvento(evento(AET), 'x').resultado, null)
   assert.deepEqual(lerNoventaMinutos(detalhe([1, 1, 1, 0], [0, 2, 0, 0, 5])), { placarCasa: 2, placarFora: 2 })
@@ -61,7 +95,7 @@ test('busca: uma liga com erro não atrapalha as outras', async (t) => {
     if (url.includes('ger.1')) return { ok: false, status: 500 }
     return { ok: true, json: async () => (url.includes('summary') ? detalhe([1, 1, 1], [1, 0, 0]) : { events: [evento(AET)] }) }
   })
-  const pedidos = [{ liga: 'bra.1', mes: '202701' }, { liga: 'ger.1', mes: '202701' }]
+  const pedidos = [{ liga: 'bra.1', datas: '202701' }, { liga: 'ger.1', datas: '202701' }]
   const { jogos, falhas } = await buscarJogos(pedidos, new Set(['9']))
   assert.deepEqual(jogos[0].resultado, { placarCasa: 2, placarFora: 1 })
   assert.deepEqual([...falhas], ['ger.1'])
@@ -116,7 +150,7 @@ test('deixar uma liga tira só os jogos sem palpites; jogos à mão ficam', () =
   d = definirLigas(d, [], AGORA).dados
   assert.deepEqual(d.jogos.map((j) => j.externo), [undefined, '1'])
   assert.equal(esperandoResultado(d).length, 1)
-  assert.deepEqual(montarPedidos(d, true, AGORA), [{ liga: 'bra.1', mes: '202701' }])
+  assert.deepEqual(montarPedidos(d, true, AGORA), [{ liga: 'bra.1', datas: '202701' }])
 })
 
 test('jogo sem palpites que sai da lista só some se a liga veio inteira', () => {
@@ -127,7 +161,7 @@ test('jogo sem palpites que sai da lista só some se a liga veio inteira', () =>
 
 test('pede três meses por liga, virando o ano', () => {
   const pedidos = montarPedidos(VAZIO, true, new Date(2026, 11, 31))
-  assert.deepEqual(pedidos.map((p) => p.mes), ['202612', '202701', '202702'])
+  assert.deepEqual(pedidos.map((p) => p.datas), ['202612', '202701', '202702'])
 })
 
 test('dados salvos: antigos abrem sem ligas, novos voltam iguais', () => {

@@ -46,7 +46,7 @@ function App() {
     mostrar(novos)
   }, [mostrar])
 
-  const { buscando, falhou, sincronizar } = useSincronia({ ligas: dados.ligas, ler, gravar })
+  const { buscando, falhou, aoVivo, sincronizar } = useSincronia({ ligas: dados.ligas, ler, gravar })
 
   // Mantém duas abas do navegador iguais, para uma não apagar o que a outra salvou.
   useEffect(() => {
@@ -107,6 +107,7 @@ function App() {
           )}
           {aba === 'jogos' && (
             <PaginaJogos
+              aoVivo={aoVivo}
               dados={dados}
               agora={agora}
               buscando={buscando}

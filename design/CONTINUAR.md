@@ -13,6 +13,10 @@ O plano está em [PLANO-ONLINE.md](PLANO-ONLINE.md). O projeto do Firebase (`bol
 - Apagar bolão (só quem criou, escrevendo o nome): marca `apagado`, o que já o fecha para todos, e depois limpa os dados.
   Se parar no meio, aparece "Terminar de apagar". Precisa das regras novas no Firebase antes do site novo.
 
+- Contador do tempo que falta para cada jogo e placar ao vivo, renovado a cada minuto. O placar ao vivo fica só na tela:
+  não é gravado nem dá pontos. Na ESPN, a lista do mês chega uns 8 minutos atrasada; a do dia vem na hora.
+- Visto no Firebase real em 29/12/2026: os palpites se abriram quando o jogo começou.
+
 ## Corrigido nesses testes
 - Quem estava com a página aberta quando o jogo começava não via os palpites dos outros. No simulador, a regra usa a
   hora em que a conexão ao vivo abriu; por isso `buscarPalpites` faz uma consulta avulsa. Gravar depois do início
@@ -21,7 +25,7 @@ O plano está em [PLANO-ONLINE.md](PLANO-ONLINE.md). O projeto do Firebase (`bol
 - Quem saía e voltava tinha os palpites de antes, mas a turma não via "já palpitou".
 
 ## Falta testar
-- No Firebase real: palpites se abrindo e gravação negada depois do início, com a página já aberta.
+- No Firebase real: resultado e pontos entrando sozinhos no fim do jogo.
 
 ## Falta fazer
 - Enviar as regras novas (`npx firebase-tools deploy --only firestore --project bolao-c195e`) depois do teste com jogo real.

@@ -114,7 +114,7 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
     return null;
   }, [id]);
 
-  const { buscando, falhou, sincronizar } = useSincronia({ ligas: bolao.ligas, ler, gravar });
+  const { buscando, falhou, aoVivo, sincronizar } = useSincronia({ ligas: bolao.ligas, ler, gravar });
 
   const aplicar = (regra) => async (argumento) => {
     const { dados: novos, erro } = regra(atual.current.dados, argumento);
@@ -192,6 +192,7 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
                   <LinhaOnline
                     key={j.id}
                     jogo={j}
+                    aoVivo={aoVivo[j.externo]}
                     agora={agora}
                     dados={dados}
                     uid={uid}

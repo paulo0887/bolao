@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bolão: proposta visual</title>
+<link rel="icon" href="../public/favicon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Prévia estática, com dados de exemplo. Gramado à noite, cal e cartão amarelo. */
+:root{color-scheme:dark;--gramado:#0c2b20;--faixa:#12382a;--faixa2:#18442f;--risco:#2a5b46;--cal:#f3f7ef;--apagado:#abc6b7;--cartao:#ffd23f;--tinta:#1d1a05;--vermelho:#ff8a78}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--gramado);color:var(--cal);font:400 16px/1.4 Barlow,sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--cartao);outline-offset:2px}
+h1,h2,.placar,.hora,.time,.pos,.pts b,.nome{font-family:"Barlow Semi Condensed",sans-serif}
+ul,ol{list-style:none}
+header{background:var(--faixa);padding:0 32px;display:flex;align-items:center;gap:36px;min-height:68px}
+.marca{display:flex;align-items:center;gap:10px}
+h1{font-size:30px;font-weight:700}
+nav{display:flex;align-self:stretch}
+nav a{display:flex;align-items:center;gap:8px;padding:0 16px;font-weight:600;color:var(--apagado);text-decoration:none}
+nav a svg{width:22px;height:22px;display:none}
+nav a[aria-current]{color:var(--cal);box-shadow:inset 0 -3px var(--cartao)}
+.novo{margin-left:auto;min-height:44px;padding:0 18px;border-radius:4px;background:var(--cartao);color:var(--tinta);font-weight:600}
+.novo:hover{background:#ffdf73}
+.miolo{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;max-width:1240px;margin:0 auto;padding:24px 32px 48px}
+.dias{display:flex;gap:4px;margin-bottom:20px;overflow-x:auto;scrollbar-width:none}
+.dias button{flex:1 0 auto;min-height:52px;padding:6px 14px;color:var(--apagado);font-weight:500;line-height:1.2;border-bottom:3px solid var(--risco)}
+.dias button small{display:block;font-size:14px;font-weight:400}
+.dias button:hover{color:var(--cal)}
+.dias [aria-pressed=true]{color:var(--cal);border-color:var(--cartao)}
+h2{font-size:24px;font-weight:700}
+.dia{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 10px}
+.dia span{font-size:15px;color:var(--apagado)}
+.jogos{margin-bottom:28px}
+.jogo{position:relative;background:var(--faixa);padding:14px 48px 12px;border-bottom:1px solid var(--gramado)}
+.jogo:nth-child(even){background:var(--faixa2)}
+.linha{display:grid;grid-template-columns:1fr 34px 92px 34px 1fr;align-items:center;gap:10px}
+.time{font-size:20px;font-weight:600;line-height:1.1}
+.time.casa{text-align:right}
+.perdeu{color:var(--apagado);font-weight:500}
+.meio{text-align:center}
+.placar{font-size:30px;font-weight:700;line-height:1}
+.hora{font-size:24px;font-weight:600;line-height:1}
+.meio small{display:block;margin-top:3px;font-size:14px;color:var(--apagado)}
+.camisa{width:34px;height:34px;display:block}
+.palpites{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:12px}
+.palpites li{display:flex;align-items:center;gap:7px;padding:3px 10px;border-radius:4px;background:var(--gramado);font-size:15px;color:var(--apagado)}
+.palpites b{font-weight:600;color:var(--cal)}
+.palpites .exato{background:var(--cartao);color:var(--tinta)}.palpites .exato b{color:inherit}
+.palpites .certo{box-shadow:inset 0 0 0 1px var(--cartao);color:var(--cal)}
+.palpitar{min-height:32px;padding:0 12px;border-radius:4px;border:1px solid var(--apagado);font-size:15px;font-weight:600}
+.palpitar:hover{background:var(--cal);color:var(--gramado)}
+.mais{position:absolute;top:6px;right:4px;width:44px;height:44px;font-size:24px;color:var(--apagado)}
+.mais:hover{color:var(--cal)}
+aside h2{margin-bottom:12px}
+.lider{display:flex;align-items:center;gap:14px;padding:16px;background:var(--cartao);color:var(--tinta);border-radius:4px}
+.lider .nome{font-size:24px;font-weight:700;line-height:1.1}
+.lider .pts{margin-left:auto;font-size:15px}.lider .pts b{font-size:44px;line-height:1}
+.ranking li{display:grid;grid-template-columns:22px 1fr auto auto;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--risco)}
+.pos{font-size:20px;font-weight:700;color:var(--apagado)}
+.nome{font-size:20px;font-weight:600}
+.forma{display:flex;gap:4px}
+.forma i{width:10px;height:14px;border-radius:2px;border:1px solid var(--apagado)}
+.forma .e{background:var(--cartao);border-color:var(--cartao)}
+.forma .c{background:linear-gradient(to top,var(--cartao) 50%,transparent 50%);border-color:var(--cartao)}
+.lider .forma i{border-color:var(--tinta)}.lider .forma .e{background:var(--tinta)}.lider .forma .c{background:linear-gradient(to top,var(--tinta) 50%,transparent 50%)}
+.pts{font-size:15px;white-space:nowrap}.pts b{font-size:24px}
+.regra{display:grid;gap:8px;margin-top:18px;padding:0 16px;font-size:15px;color:var(--apagado)}
+.regra div{display:flex;align-items:center;gap:10px}
+.nota{max-width:1240px;margin:0 auto;padding:0 32px 32px;font-size:14px;color:var(--apagado)}
+@media(max-width:800px){
+ body{padding-bottom:72px}
+ header{padding:0 16px;min-height:60px}
+ nav{position:fixed;inset:auto 0 0;z-index:2;height:64px;background:var(--faixa);border-top:1px solid var(--risco)}
+ nav a{flex:1;flex-direction:column;justify-content:center;gap:2px;padding:0;font-size:14px}
+ nav a svg{display:block}
+ nav a[aria-current]{box-shadow:inset 0 3px var(--cartao)}
+ .miolo{display:block;padding:12px 0 24px}
+ .dias{margin-bottom:16px}.dia{padding:0 16px}
+ .jogo{padding:14px 12px 12px}
+ .linha{grid-template-columns:1fr 30px 74px 30px 1fr;gap:8px}
+ .camisa{width:30px;height:30px}.time{font-size:18px}
+ .mais{display:none}
+ .palpitar{min-height:44px}
+ aside{padding:0 12px}.nota{padding:0 16px 24px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="marca"><img src="../public/favicon.svg" alt="" width="34" height="34"><h1>Bolão</h1></div>
+  <nav aria-label="Principal">
+    <a href="#jogos" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18v14H3zM12 5v14"/><circle cx="12" cy="12" r="3"/></svg>Jogos</a>
+    <a href="#palpites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>Palpitar</a>
+    <a href="#classificacao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20v-7h5v7M9 20V5h6v15M15 20v-10h5v10"/></svg>Classificação</a>
+  </nav>
+  <button class="novo">Nova partida</button>
+</header>
+<div class="miolo">
+  <main id="jogos">
+    <div class="dias" role="group" aria-label="Dia">
+      <button aria-pressed="false">Ontem<small>2 jogos</small></button><button aria-pressed="true">Hoje<small>2 jogos</small></button><button aria-pressed="false">Amanhã<small>1 jogo</small></button><button aria-pressed="false">Sem data<small>1 jogo</small></button>
+    </div>
+    <div id="lista"></div>
+  </main>
+  <aside id="classificacao">
+    <h2>Classificação</h2>
+    <div class="lider"><div><div class="nome">Ana</div><div class="forma" role="img" aria-label="1 placar exato, 1 resultado certo"><i class="e"></i><i class="c"></i></div></div><div class="pts"><b>4</b> pts</div></div>
+    <ol class="ranking" start="2">
+      <li><span class="pos">2</span><span class="nome">Carla</span><span class="forma" role="img" aria-label="1 erro, 1 placar exato"><i></i><i class="e"></i></span><span class="pts"><b>3</b> pts</span></li>
+      <li><span class="pos">3</span><span class="nome">Bruno</span><span class="forma" role="img" aria-label="1 resultado certo, 1 erro"><i class="c"></i><i></i></span><span class="pts"><b>1</b> pt</span></li>
+      <li><span class="pos">3</span><span class="nome">Davi</span><span class="forma" role="img" aria-label="1 resultado certo"><i class="c"></i></span><span class="pts"><b>1</b> pt</span></li>
+    </ol>
+    <div class="regra"><div class="forma"><i class="e"></i> Placar exato, 3 pontos</div><div class="forma"><i class="c"></i> Vencedor ou empate, 1 ponto</div><div class="forma"><i></i> Errou, 0 ponto</div></div>
+  </aside>
+</div>
+<p class="nota">Prévia com jogos, nomes e resultados de exemplo. Os botões ainda não funcionam.</p>
+<script>
+const corpo='M9 3 2 7l3 7 3-1v16h16V13l3 1 3-7-7-4c-1 3-3 4-7 4S10 6 9 3z';
+const v=(c,xs,w)=>xs.map(x=>`<path fill="${c}" d="M${x} 0h${w}v32h-${w}z"/>`).join('');
+const h=(c,ys,a)=>ys.map(y=>`<path fill="${c}" d="M0 ${y}h32v${a}H0z"/>`).join('');
+const T={'Flamengo':['#c8102e',h('#111',[7,15,23],4)],'Corinthians':['#fff',h('#111',[0],6)],'Palmeiras':['#0b7a45',v('#fff',[15],2)],'São Paulo':['#fff',h('#d40d1c',[12],3)+h('#111',[16],3)],'Atlético Mineiro':['#fff',v('#111',[5,13,21],4)],'Red Bull Bragantino':['#fff',h('#c8102e',[0],9)],'Grêmio':['#1a8fd6',v('#111',[8,20],4)+v('#fff',[12.500,18.500],1)],'Internacional':['#d3122a',''],'Bahia':['#1766c2',h('#fff',[13],2)+h('#d3122a',[15],4)],'Fortaleza':['#d3122a',h('#1a3f9c',[8,20],6)+h('#fff',[14,18],2)],'Santos':['#fff',''],'Vasco':['#111','<path fill="#fff" d="M4 2 30 26v6L2 6z"/>']};
+let n=0;
+const camisa=t=>{const id='c'+n++;return `<svg class="camisa" viewBox="0 0 32 32" aria-hidden="true"><clipPath id="${id}"><path d="${corpo}"/></clipPath><g clip-path="url(#${id})"><path fill="${T[t][0]}" d="M0 0h32v32H0z"/>${T[t][1]}</g><path d="${corpo}" fill="none" stroke="#f3f7ef" stroke-opacity=".55"/></svg>`};
+const chip=([nome,a,b],r)=>{let k='',s='';if(r){const ex=a==r[0]&&b==r[1],ok=Math.sign(a-b)==Math.sign(r[0]-r[1]);k=ex?'exato':ok?'certo':'';s=ex?'+3':ok?'+1':'0'}return `<li class="${k}">${nome} <b>${a} × ${b}</b>${s&&` ${s}`}</li>`};
+const jogo=([a,b,quando,r,ps,falta])=>`<li class="jogo"><div class="linha"><span class="time casa ${r&&r[0]<r[1]?'perdeu':''}">${a}</span>${camisa(a)}<div class="meio">${r?`<div class="placar">${r[0]} × ${r[1]}</div><small>Encerrado</small>`:`<div class="hora">${quando}</div>`}</div>${camisa(b)}<span class="time ${r&&r[1]<r[0]?'perdeu':''}">${b}</span></div><ul class="palpites">${ps.map(p=>chip(p,r)).join('')}${falta?`<li style="padding:0;background:none"><button class="palpitar">${falta}</button></li>`:''}</ul><button class="mais" aria-label="Opções de ${a} e ${b}">⋮</button></li>`;
+const dias=[['Hoje','segunda, 28 de dezembro',[['Atlético Mineiro','Red Bull Bragantino','16:00',null,[['Ana',2,0],['Bruno',1,1],['Carla',0,1]],'Falta o Davi'],['Grêmio','Internacional','20:00',null,[],'Dar os palpites']]],['Ontem','domingo, 27 de dezembro',[['Flamengo','Corinthians','',[2,1],[['Ana',2,1],['Bruno',1,0],['Davi',3,1],['Carla',0,0]]],['Palmeiras','São Paulo','',[1,1],[['Carla',1,1],['Ana',0,0],['Bruno',2,1]]]]]];
+document.getElementById('lista').innerHTML=dias.map(([d,s,js])=>`<section class="jogos"><div class="dia"><h2>${d}</h2><span>${s}</span></div><ul>${js.map(jogo).join('')}</ul></section>`).join('');
+</script>
+</body>
+</html>

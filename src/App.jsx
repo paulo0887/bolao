@@ -1,119 +1,160 @@
-import CadastroJogos from './components/CadastroJogos'
-import FormPalpite from './components/FormPalpite'
-import './App.css'
-import { useState } from 'react'
-import ListaJogos from './components/ListaJogos'
-import ListaPalpites from './components/ListaPalpites'
-import ResultadoJogo from './components/ResultadoJogo'
-import Placar from './components/Placar'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { MotionConfig } from 'motion/react'
+import Classificacao from './components/Classificacao'
+import FormLigas from './components/FormLigas'
+import FormPalpitesJogo from './components/FormPalpitesJogo'
+import FormPartida from './components/FormPartida'
+import FormResultado from './components/FormResultado'
+import { IconeClassificacao, IconeJogos, IconePalpitar } from './components/icones'
+import Janela from './components/Janela'
+import PaginaJogos from './components/PaginaJogos'
+import PaginaPalpitar from './components/PaginaPalpitar'
+import * as regras from './regras'
+import { definirLigas } from './sincronizar'
+import { useAgora } from './useAgora'
+import { useCelular } from './useCelular'
+import { useSincronia } from './useSincronia'
+import { CHAVE, carregar, interpretar, salvar } from './armazenamento'
 
 const ABAS = [
-  { id: 'partidas',   label: 'Partidas' },
-  { id: 'palpites',   label: 'Palpites' },
-  { id: 'resultados', label: 'Resultados' },
+  { id: 'jogos', label: 'Jogos', Icone: IconeJogos },
+  { id: 'palpitar', label: 'Palpitar', Icone: IconePalpitar },
 ]
+const ABA_CLASSIFICACAO = { id: 'classificacao', label: 'Classificação', Icone: IconeClassificacao }
+
+const AVISO_NAO_SALVOU = 'Não foi possível salvar neste navegador. As últimas mudanças vão sumir ao fechar a página.'
 
 function App() {
-  const [jogos, setJogos] = useState([]);
-  const [palpites, setPalpites] = useState([]);
-  const [abaAtiva, setAbaAtiva] = useState('partidas');
+  const [inicial] = useState(carregar)
+  const [dados, setDados] = useState(inicial.dados)
+  const [aviso, setAviso] = useState(inicial.aviso)
+  const [abaAtiva, setAbaAtiva] = useState('jogos')
+  const [janela, setJanela] = useState(null) // { tipo: 'ligas' | 'partida' | 'palpites' | 'resultado', jogoId }
+  const celular = useCelular()
 
-  const adicionarPalpite = (novoPalpite) => {
-    setPalpites((prev) => [...prev, novoPalpite]);
-  };
+  const agora = useAgora()
 
-  const adicionarJogo = (novoJogo) => {
-    setJogos([...jogos, { ...novoJogo, id: Date.now() }]);
-  };
+  // `atual` tem sempre a última versão, inclusive para a busca de jogos, que demora a responder.
+  const atual = useRef(dados)
+  const ler = useCallback(() => atual.current, [])
+  const mostrar = useCallback((novos) => {
+    atual.current = novos
+    setDados(novos)
+  }, [])
+  const gravar = useCallback((novos) => {
+    if (!salvar(novos)) setAviso(AVISO_NAO_SALVOU)
+    mostrar(novos)
+  }, [mostrar])
 
-  const registrarResultado = ({ jogoId, placarCasa, placarFora }) => {
-    setJogos((prev) =>
-      prev.map((jogo) =>
-        jogo.id === jogoId
-          ? { ...jogo, resultado: { placarCasa, placarFora } }
-          : jogo
-      )
-    );
-  };
+  const { buscando, falhou, sincronizar } = useSincronia({ ligas: dados.ligas, ler, gravar })
 
-  const calcularPontos = (palpite) => {
-    const jogo = jogos.find((j) => j.id === palpite.jogoId);
-    if (!jogo || !jogo.resultado) return null;
-    const r = jogo.resultado;
-    if (palpite.placarCasa === r.placarCasa && palpite.placarFora === r.placarFora) return 3;
-    const vencedorPalpite = Math.sign(palpite.placarCasa - palpite.placarFora);
-    const vencedorReal = Math.sign(r.placarCasa - r.placarFora);
-    if (vencedorPalpite === vencedorReal) return 1;
-    return 0;
-  };
+  // Mantém duas abas do navegador iguais, para uma não apagar o que a outra salvou.
+  useEffect(() => {
+    const aoMudar = (e) => {
+      if (e.key === CHAVE || e.key === null) mostrar(interpretar(e.newValue).dados)
+    }
+    window.addEventListener('storage', aoMudar)
+    return () => window.removeEventListener('storage', aoMudar)
+  }, [mostrar])
 
-  const deletarPalpite = (index) => {
-    setPalpites((prev) => prev.filter((_, i) => i !== index));
-  };
+  // Aplica uma regra, salva e devolve a mensagem de erro (ou null se deu certo).
+  const aplicar = (regra) => (argumento) => {
+    const { dados: novos, erro } = regra(ler(), argumento)
+    if (erro) return erro
+    gravar(novos)
+    return null
+  }
 
-  const editarPalpite = (index, palpiteAtualizado) => {
-    setPalpites((prev) =>
-      prev.map((p, i) => (i === index ? palpiteAtualizado : p))
-    );
-  };
+  const desfazer = (jogoId) => {
+    aplicar(regras.desfazerResultado)(jogoId)
+    if (dados.jogos.find((j) => j.id === jogoId)?.liga) sincronizar(true)
+  }
+
+  const abrir = (tipo, jogoId) => setJanela({ tipo, jogoId })
+  const fechar = () => setJanela(null)
+  const jogo = dados.jogos.find((j) => j.id === janela?.jogoId)
+
+  const abas = celular ? [...ABAS, ABA_CLASSIFICACAO] : ABAS
+  const aba = !celular && abaAtiva === 'classificacao' ? 'jogos' : abaAtiva
+  const classificacao = <Classificacao ranking={regras.montarRanking(dados)} />
 
   return (
-    <div className="app-root">
-      <header className="header">
-        <div className="header-top">
-          <div className="logo-mark">
-            <svg viewBox="0 0 24 24" fill="white" width="18" height="18">
-              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/>
-            </svg>
-          </div>
-          <span className="header-title">Bolão</span>
-          <span className="header-sub">
-            {jogos.length} partida{jogos.length !== 1 ? 's' : ''} · {palpites.length} palpite{palpites.length !== 1 ? 's' : ''}
-          </span>
+    <MotionConfig reducedMotion="user">
+      <header>
+        <div className="marca">
+          <img src="/favicon.svg" alt="" width="34" height="34" />
+          <h1>Bolão</h1>
         </div>
-        <nav className="nav">
-          {ABAS.map((aba) => (
-            <button
-              key={aba.id}
-              onClick={() => setAbaAtiva(aba.id)}
-              className={`nav-btn${abaAtiva === aba.id ? ' active' : ''}`}
-            >
-              {aba.label}
+        <nav aria-label="Principal">
+          {abas.map((a) => (
+            <button key={a.id} type="button" aria-current={aba === a.id ? 'page' : undefined} onClick={() => setAbaAtiva(a.id)}>
+              <a.Icone />
+              {a.label}
             </button>
           ))}
         </nav>
+        <button type="button" className="botao" onClick={() => abrir('ligas')}>Escolher ligas</button>
       </header>
 
-      <div className="layout">
-        <main className="main-content">
-          {abaAtiva === 'partidas' && (
-            <>
-              <CadastroJogos onAdicionarJogo={adicionarJogo} />
-              <ListaJogos jogos={jogos} />
-            </>
+      <div className="miolo">
+        <main>
+          {aviso && <div className="alert alert-error" role="alert">{aviso}</div>}
+          {falhou && !buscando && (
+            <div className="alert alert-error" role="alert">
+              Não deu para atualizar todos os jogos agora. O que já está aqui continua valendo.
+              <button type="button" className="btn-sm" onClick={() => sincronizar(true)}>Tentar de novo</button>
+            </div>
           )}
-          {abaAtiva === 'palpites' && (
-            <>
-              <FormPalpite jogos={jogos} palpites={palpites} adicionarPalpite={adicionarPalpite} />
-              <ListaPalpites
-                palpites={palpites}
-                jogos={jogos}
-                calcularPontos={calcularPontos}
-                deletarPalpite={deletarPalpite}
-                editarPalpite={editarPalpite}
-              />
-            </>
+          {aba === 'jogos' && (
+            <PaginaJogos
+              dados={dados}
+              agora={agora}
+              buscando={buscando}
+              onAbrir={abrir}
+              onExcluir={aplicar(regras.removerJogo)}
+              onDesfazer={desfazer}
+            />
           )}
-          {abaAtiva === 'resultados' && (
-            <ResultadoJogo jogos={jogos} onRegistrarResultado={registrarResultado} />
+          {aba === 'palpitar' && (
+            <PaginaPalpitar
+              dados={dados}
+              agora={agora}
+              onSalvar={aplicar(regras.salvarPalpites)}
+              onEscolherLigas={() => abrir('ligas')}
+            />
           )}
+          {aba === 'classificacao' && classificacao}
         </main>
-
-        <aside className="sidebar">
-          <Placar palpites={palpites} calcularPontos={calcularPontos} />
-        </aside>
+        {!celular && <aside>{classificacao}</aside>}
       </div>
-    </div>
+
+      {janela?.tipo === 'ligas' && (
+        <Janela key="ligas" titulo="Ligas do bolão" onFechar={fechar}>
+          <FormLigas
+            dados={dados}
+            buscando={buscando}
+            onSalvar={aplicar(definirLigas)}
+            onPronto={fechar}
+            onCadastrar={() => abrir('partida')}
+          />
+        </Janela>
+      )}
+      {janela?.tipo === 'partida' && (
+        <Janela key="partida" titulo={jogo ? 'Editar partida' : 'Cadastrar partida'} onFechar={fechar}>
+          <FormPartida jogo={jogo} cores={dados.cores} onSalvar={aplicar(regras.salvarJogo)} onPronto={fechar} />
+        </Janela>
+      )}
+      {janela?.tipo === 'resultado' && jogo && (
+        <Janela titulo={jogo.resultado ? 'Corrigir placar' : 'Lançar resultado'} onFechar={fechar}>
+          <FormResultado jogo={jogo} cores={dados.cores} onSalvar={aplicar(regras.salvarResultado)} onPronto={fechar} />
+        </Janela>
+      )}
+      {janela?.tipo === 'palpites' && jogo && (
+        <Janela titulo="Palpites do jogo" onFechar={fechar}>
+          <FormPalpitesJogo jogo={jogo} dados={dados} onSalvar={aplicar(regras.salvarPalpites)} onPronto={fechar} />
+        </Janela>
+      )}
+    </MotionConfig>
   )
 }
 

@@ -1,0 +1,75 @@
+import { useEffect, useState } from "react";
+import { esquecerBolao, observarMeusBoloes } from "../../online/banco";
+import { useBolao } from "../../online/useBolao";
+import { chaveDe } from "../../online/conversao";
+import { montarRanking, palpiteFechado } from "../../regras";
+import { useAgora } from "../../useAgora";
+
+const DIA = 86400000;
+
+function resumir({ dados, participantes, meus }, uid, agora) {
+  const eu = montarRanking({ ...dados, participantes }).find((p) => p.chave === uid);
+  const faltam = dados.jogos.filter(
+    (j) => j.data && !palpiteFechado(j, agora) && !meus[chaveDe(j)] && new Date(j.data) - agora < DIA && j.situacao !== "adiado"
+  ).length;
+  return {
+    posicao: eu?.pontos > 0 ? `${eu.posicao}º` : "–",
+    pessoas: participantes.length === 1 ? "só você" : `de ${participantes.length} pessoas`,
+    faltam,
+  };
+}
+
+function CartaoBolao({ id, nome, conta, agora }) {
+  const bolao = useBolao(id, conta.uid, agora);
+
+  if (bolao.estado === "fora") {
+    return (
+      <li className="bolao">
+        <strong>{nome}</strong>
+        <button type="button" className="botao-contorno" onClick={() => esquecerBolao(conta.uid, id)}>Tirar da lista</button>
+        <small>Você não participa mais deste bolão.</small>
+      </li>
+    );
+  }
+  const r = bolao.estado === "pronto" ? resumir(bolao, conta.uid, agora) : null;
+  return (
+    <li>
+      <a className="bolao" href={`#/bolao/${id}`}>
+        <strong>{bolao.bolao?.nome ?? nome}</strong>
+        <b>{r?.posicao}</b>
+        {r?.faltam > 0 ? (
+          <small className="aviso">{r.faltam === 1 ? "Falta 1 palpite" : `Faltam ${r.faltam} palpites`} para as próximas 24 horas</small>
+        ) : (
+          <small>{r ? "Palpites em dia" : bolao.estado === "erro" ? "Sem conexão" : "Abrindo…"}</small>
+        )}
+        <small>{r?.pessoas}</small>
+      </a>
+    </li>
+  );
+}
+
+export default function MeusBoloes({ conta }) {
+  const [boloes, setBoloes] = useState(null);
+  const [falhou, setFalhou] = useState(false);
+  const agora = useAgora();
+
+  useEffect(() => observarMeusBoloes(conta.uid, setBoloes, () => setFalhou(true)), [conta.uid]);
+
+  return (
+    <main className="estreito">
+      <h2>Meus bolões</h2>
+      <div className="rodape-janela">
+        <a className="botao" href="#/criar">Criar bolão</a>
+        <a className="botao-contorno" href="#/entrar">Entrar com código</a>
+      </div>
+      {falhou && <p className="ajuda" role="alert">Não deu para abrir seus bolões. Confira a internet e recarregue a página.</p>}
+      {!falhou && !boloes && <p className="ajuda" role="status">Abrindo…</p>}
+      {boloes?.length === 0 && (
+        <p className="ajuda">Você ainda não está em nenhum bolão. Crie o seu e mande o código para a turma, ou entre com o código que recebeu.</p>
+      )}
+      <ul>
+        {boloes?.map((b) => <CartaoBolao key={b.id} {...b} conta={conta} agora={agora} />)}
+      </ul>
+    </main>
+  );
+}

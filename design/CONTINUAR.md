@@ -22,11 +22,11 @@ O plano está em [PLANO-ONLINE.md](PLANO-ONLINE.md). Sem o projeto do Firebase c
 - No Firebase real: palpites se abrindo e gravação negada depois do início, com a página já aberta.
 
 ## Falta fazer
-- O dono do site cria o projeto no Firebase, com um passo a passo, e a configuração entra em `src/online/config.js`.
+- O dono do site cria o projeto no Firebase seguindo [GUIA-FIREBASE.md](GUIA-FIREBASE.md), e a configuração entra em `src/online/config.js`.
 - Testar com duas contas reais. Publicar só com o OK do dono do site.
 
 ## Rodar em outro computador
-1. `git clone -b melhorias-basicas https://github.com/paulo0887/bolao.git` e, na pasta, `npm install`
+1. `git clone -b claude/funny-cannon-tur5cj https://github.com/paulo0887/bolao.git` e, na pasta, `npm install`
 2. Site: `npm run dev`. Testes: `npm test`
 3. Simulador (precisa de Java 25 ou mais novo): `npm run simulador`
 4. Com ele ligado: `npm run test:seguranca`, ou `npm run dev -- --mode simulador` para abrir o site.

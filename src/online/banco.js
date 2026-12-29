@@ -1,9 +1,10 @@
 // Tudo o que lê e grava no banco online. As permissões ficam no firestore.rules.
 import {
-  Timestamp, arrayRemove, arrayUnion, collection, deleteField, doc, getDoc, getDocs, onSnapshot, serverTimestamp,
-  setDoc, writeBatch,
+  Timestamp, arrayRemove, arrayUnion, collection, deleteField, doc, getDoc, onSnapshot, serverTimestamp, setDoc,
+  writeBatch,
 } from 'firebase/firestore'
-import { db } from './firebase'
+import { collection as colecaoAvulsa, getDocs as consultarAvulso } from 'firebase/firestore/lite'
+import { db, dbAvulso } from './firebase'
 import { gerarCodigo, ligasAlteradas, paraBanco } from './conversao'
 
 const refBolao = (b) => doc(db, 'boloes', b)
@@ -13,7 +14,7 @@ const refMeus = (b, u) => doc(db, 'boloes', b, 'meus', u)
 const refMarcas = (b, u) => doc(db, 'boloes', b, 'marcas', u)
 const refLiga = (b, l) => doc(db, 'boloes', b, 'ligas', l)
 const refAtalho = (u, b) => doc(db, 'usuarios', u, 'boloes', b)
-const refPalpites = (b, l, j) => collection(db, 'boloes', b, 'ligas', l, 'jogos', j, 'palpites')
+const caminhoPalpites = (b, l, j) => `boloes/${b}/ligas/${l}/jogos/${j}/palpites`
 
 const paraData = (ms) => (ms === null ? null : Timestamp.fromMillis(ms))
 const paraMs = (data) => data?.toMillis() ?? null
@@ -59,8 +60,10 @@ export function observarBolao(bolao, uid, avisar, falhar) {
   return () => parar.forEach((p) => p())
 }
 
+// Precisa ser consulta avulsa: na conexão ao vivo a regra usa a hora em que ela abriu, e quem já estava
+// com a página aberta antes de o jogo começar continuaria sem permissão para ver os palpites.
 export async function buscarPalpites(bolao, liga, chave) {
-  const r = await getDocs(refPalpites(bolao, liga, chave))
+  const r = await consultarAvulso(colecaoAvulsa(dbAvulso, caminhoPalpites(bolao, liga, chave)))
   return r.docs.map((d) => ({ uid: d.id, ...d.data() }))
 }
 
@@ -95,11 +98,14 @@ export async function abrirCodigo(codigo) {
 export async function entrarNoBolao({ uid, pessoa, convite: { bolao, codigo, nome } }) {
   // Quem não participa não pode nem ler o próprio registro: o erro aqui quer dizer "ainda não entrou".
   const jaEntrou = await getDoc(refPessoa(bolao, uid)).then((d) => d.exists(), () => false)
-  return tentar(() => {
+  return tentar(async () => {
     const lote = writeBatch(db)
     if (!jaEntrou) lote.set(refPessoa(bolao, uid), { nome: pessoa, codigo, entrouEm: serverTimestamp() })
     lote.set(refAtalho(uid, bolao), { nome })
-    return lote.commit()
+    await lote.commit()
+    // Quem saiu e voltou ainda tem os palpites de antes: a turma precisa saber de novo que eles existem.
+    const antigos = Object.keys((await getDoc(refMeus(bolao, uid))).data()?.palpites ?? {})
+    if (antigos.length) await setDoc(refMarcas(bolao, uid), { jogos: arrayUnion(...antigos) }, { merge: true })
   }, 'Este código foi trocado. Peça o novo a quem te convidou.')
 }
 
@@ -159,7 +165,7 @@ export function gravarPalpites(bolao, uid, lista) {
     const lote = writeBatch(db)
     const [com, sem] = [lista.filter((p) => p.placar), lista.filter((p) => !p.placar)]
     for (const { liga, chave, placar } of lista) {
-      const ref = doc(refPalpites(bolao, liga, chave), uid)
+      const ref = doc(db, caminhoPalpites(bolao, liga, chave), uid)
       if (placar) lote.set(ref, placar)
       else lote.delete(ref)
     }

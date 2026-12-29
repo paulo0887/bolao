@@ -3,16 +3,20 @@ import {
   GoogleAuthProvider, connectAuthEmulator, getAuth, onAuthStateChanged, signInWithCredential, signInWithPopup, signOut,
 } from 'firebase/auth'
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
+import { connectFirestoreEmulator as conectarAvulso, getFirestore as abrirAvulso } from 'firebase/firestore/lite'
 import { CONFIG, SIMULADOR } from './config'
 
 const app = initializeApp(CONFIG)
 const auth = getAuth(app)
 auth.languageCode = 'pt-BR'
 export const db = getFirestore(app)
+// Consultas avulsas, fora da conexão ao vivo. Veja buscarPalpites em banco.js.
+export const dbAvulso = abrirAvulso(app)
 
 if (SIMULADOR) {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
   connectFirestoreEmulator(db, '127.0.0.1', 8085)
+  conectarAvulso(dbAvulso, '127.0.0.1', 8085)
   // Entra com uma conta de mentira, para testar com várias pessoas.
   window.entrarTeste = (nome) =>
     signInWithCredential(auth, GoogleAuthProvider.credential(

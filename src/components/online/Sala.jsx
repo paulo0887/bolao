@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { gravarJogos, gravarPalpites } from "../../online/banco";
+import { gravarJogos, gravarPalpites, sairDoBolao } from "../../online/banco";
 import { chaveDe, prepararPalpites } from "../../online/conversao";
 import { useBolao } from "../../online/useBolao";
+import { irPara } from "../../online/useRota";
 import * as regras from "../../regras";
 import { definirLigas } from "../../sincronizar";
 import { useAgora } from "../../useAgora";
@@ -30,8 +31,20 @@ export default function Sala({ id, conta }) {
   const agora = useAgora();
   const sala = useBolao(id, conta.uid, agora);
   const [saindo, setSaindo] = useState(false);
+  const [erroAoSair, setErroAoSair] = useState(null);
 
-  if (sala.estado === "pronto" && !saindo) return <SalaPronta id={id} uid={conta.uid} agora={agora} sala={sala} onSair={() => setSaindo(true)} />;
+  // A sala some enquanto a saída é confirmada e volta, com o erro, se não der certo.
+  const sair = async () => {
+    setSaindo(true);
+    const erro = await sairDoBolao(id, conta.uid);
+    if (!erro) return irPara("");
+    setErroAoSair(erro);
+    setSaindo(false);
+  };
+
+  if (sala.estado === "pronto" && !saindo) {
+    return <SalaPronta id={id} uid={conta.uid} agora={agora} sala={sala} avisoInicial={erroAoSair} onSair={sair} />;
+  }
   return (
     <main className="estreito">
       <a className="voltar" href="#/">Meus bolões</a>
@@ -46,13 +59,13 @@ export default function Sala({ id, conta }) {
   );
 }
 
-function SalaPronta({ id, uid, agora, sala, onSair }) {
+function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair }) {
   const { bolao, participantes, dados, ligas, meus, guardarPlacares } = sala;
   const dono = bolao.dono === uid;
   const celular = useCelular();
   const [aba, setAba] = useState("jogos");
   const [janela, setJanela] = useState(null); // { tipo: 'turma' | 'ligas' | 'partida' | 'resultado', jogoId }
-  const [aviso, setAviso] = useState(null);
+  const [aviso, setAviso] = useState(avisoInicial);
   const [salvo, setSalvo] = useState(false);
 
   // Sempre a última versão, para a busca de jogos, que demora a responder.

@@ -1,6 +1,9 @@
 // Regras de segurança no simulador. Rodar com `npm run test:seguranca`.
+import assert from 'node:assert/strict'
 import test, { after, before, beforeEach } from 'node:test'
 import { readFileSync } from 'node:fs'
+import { getDocs as consultarAvulso, collection as colecaoAvulsa, connectFirestoreEmulator, getFirestore } from 'firebase/firestore/lite'
+import { deleteApp, initializeApp } from 'firebase/app'
 import { assertFails as nega, assertSucceeds as deixa, initializeTestEnvironment } from '@firebase/rules-unit-testing'
 import {
   collection, deleteDoc, doc, getDoc, getDocs, setDoc, Timestamp, updateDoc, writeBatch,
@@ -91,6 +94,24 @@ test('palpite fica escondido até fechar, até do dono', async () => {
   await deixa(getDocs(collection(de('ana'), 'boloes/b1/ligas/ger.1/jogos/fechado/palpites')))
   await setDoc(doc(de('bia'), 'boloes/b1/meus/bia'), { palpites: {} })
   await nega(getDoc(doc(de('ana'), 'boloes/b1/meus/bia')))
+})
+
+// Por isso buscarPalpites usa a consulta avulsa: a conexão ao vivo fica com a hora em que abriu.
+test('palpite se abre para quem já estava com a página aberta, e não aceita mais gravação', async () => {
+  const fecha = Date.now() + 1500
+  await ambiente.withSecurityRulesDisabled((c) =>
+    setDoc(doc(c.firestore(), 'boloes/b1/ligas/ger.1'), { jogos: { logo: { fecha: Timestamp.fromMillis(fecha) } } }))
+  const app = initializeApp({ projectId: 'demo-bolao' }, 'avulso')
+  const avulso = getFirestore(app)
+  connectFirestoreEmulator(avulso, '127.0.0.1', 8085, { mockUserToken: { sub: 'ana' } })
+  const consultar = () => consultarAvulso(colecaoAvulsa(avulso, 'boloes/b1/ligas/ger.1/jogos/logo/palpites'))
+  const bia = de('bia')
+  await deixa(setDoc(palpite(bia, 'bia', 'logo'), placar))
+  await nega(consultar())
+  await new Promise((r) => setTimeout(r, fecha - Date.now() + 300))
+  assert.equal((await deixa(consultar())).size, 1)
+  await nega(setDoc(palpite(bia, 'bia', 'logo'), placar))
+  await deleteApp(app)
 })
 
 test('só o dono muda ligas, jogos e código', async () => {

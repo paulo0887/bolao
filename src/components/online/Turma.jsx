@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { sairDoBolao, trocarCodigo } from "../../online/banco";
-import { irPara, linkDoConvite } from "../../online/useRota";
+import { trocarCodigo } from "../../online/banco";
+import { linkDoConvite } from "../../online/useRota";
 import Confirmacao from "../Confirmacao";
 import Mensagem from "../Mensagem";
 
@@ -46,12 +46,7 @@ export default function Turma({ id, bolao, participantes, uid, onSair }) {
   const sair = () => setConfirmar({
     pergunta: "Sair deste bolão? Seus pontos saem da classificação.",
     acao: "Sair",
-    fazer: async () => {
-      onSair();
-      const erro = await sairDoBolao(id, uid);
-      if (!erro) irPara("");
-      return erro;
-    },
+    fazer: onSair,
   });
 
   return (

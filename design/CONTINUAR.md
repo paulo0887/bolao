@@ -1,7 +1,7 @@
 # Onde parou o bolão online (28/12/2026)
 
-O plano está em [PLANO-ONLINE.md](PLANO-ONLINE.md). Sem o projeto do Firebase configurado em
-`src/online/config.js`, o site funciona como antes: um bolão só, salvo no navegador.
+O plano está em [PLANO-ONLINE.md](PLANO-ONLINE.md). O projeto do Firebase (`bolao-c195e`) já existe e está em
+`src/online/config.js`, então o site abre pedindo login. O passo a passo usado está em [GUIA-FIREBASE.md](GUIA-FIREBASE.md).
 
 ## Pronto
 - Regras de segurança (`firestore.rules`) e seus testes: 10 passaram no simulador.
@@ -22,7 +22,6 @@ O plano está em [PLANO-ONLINE.md](PLANO-ONLINE.md). Sem o projeto do Firebase c
 - No Firebase real: palpites se abrindo e gravação negada depois do início, com a página já aberta.
 
 ## Falta fazer
-- O dono do site cria o projeto no Firebase seguindo [GUIA-FIREBASE.md](GUIA-FIREBASE.md), e a configuração entra em `src/online/config.js`.
 - Testar com duas contas reais. Publicar só com o OK do dono do site.
 
 ## Rodar em outro computador

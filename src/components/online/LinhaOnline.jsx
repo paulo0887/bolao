@@ -2,6 +2,7 @@ import { useState } from "react";
 import CampoPlacar from "../CampoPlacar";
 import Confirmacao from "../Confirmacao";
 import Confronto from "../Confronto";
+import Contador from "../Contador";
 import ItemAnimado from "../ItemAnimado";
 import Menu from "../Menu";
 import Palpites from "../Palpites";
@@ -42,6 +43,7 @@ export default function LinhaOnline({ jogo, agora, dados, uid, quemPalpitou, nom
           <>
             <CampoPlacar jogo={jogo} valor={valor} onMudar={onMudar} />
             <small>{legenda ?? hora}</small>
+            <Contador jogo={jogo} />
           </>
         )}
       </Confronto>

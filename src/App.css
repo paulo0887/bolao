@@ -406,6 +406,8 @@ main > .cartao-codigo { margin-bottom: 24px; }
 
 .meio { text-align: center; }
 .meio small { display: block; margin-top: 4px; }
+.meio .contador { margin-top: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.contador.perto { color: var(--cartao); }
 .placar { display: block; font-size: 30px; font-weight: 700; line-height: 1; white-space: nowrap; }
 .hora { font-size: 24px; font-weight: 600; line-height: 1; }
 

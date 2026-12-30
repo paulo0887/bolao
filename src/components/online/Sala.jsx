@@ -11,6 +11,8 @@ import { definirLigas } from "../../sincronizar";
 import { useAgora } from "../../useAgora";
 import { useCelular } from "../../useCelular";
 import { useSincronia } from "../../useSincronia";
+import { coresDaTurma } from "../../turma";
+import { CoresTurma } from "../../useCorDaPessoa";
 import { useTitulo } from "../../useTitulo";
 import Classificacao from "../Classificacao";
 import ComoFunciona from "../ComoFunciona";
@@ -167,7 +169,12 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
   // O teclado do celular só abre se o foco mudar durante o toque; por isso o flushSync.
   const irParaJogo = (j) => {
     const achar = () => document.getElementById(`jogo-${chaveDe(j)}`);
-    if (!achar()) flushSync(() => setVisita(visita + 1));
+    if (!achar()) {
+      flushSync(() => {
+        setAba("jogos");
+        setVisita(visita + 1);
+      });
+    }
     const linha = achar();
     linha?.scrollIntoView({ block: "center" });
     [...(linha?.querySelectorAll(".gol") ?? [])].find((c) => c.value === "")?.focus({ preventScroll: true });
@@ -198,19 +205,30 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
   );
 
   return (
-    <>
+    <CoresTurma value={coresDaTurma(participantes.map((p) => p.uid))}>
+      <div className="topo">
+        <div className="sala-topo">
+          <a className="voltar" href="#/">Meus bolões</a>
+          <h1>{bolao.nome}</h1>
+          {celular ? <Menu rotulo="Opções do bolão" opcoes={acoes} /> : (
+            <div className="sala-acoes">
+              {acoes.map((a) => <button key={a.texto} type="button" className="botao-contorno" onClick={a.acao}>{a.texto}</button>)}
+            </div>
+          )}
+        </div>
+        {temAberto && (
+          <div className="faltam">
+            <p>
+              <strong>{faltam.length === 0 ? "Palpites em dia" : faltam.length === 1 ? "Falta 1 palpite" : `Faltam ${faltam.length} palpites`}</strong>{" "}
+              para as próximas 24 horas
+            </p>
+            {faltam.length > 0 && <button type="button" className="botao" onClick={() => irParaJogo(faltam[0])}>Palpitar</button>}
+          </div>
+        )}
+      </div>
+
       <div className="miolo">
         <main>
-          <div className="sala-topo">
-            <a className="voltar" href="#/">Meus bolões</a>
-            <h1>{bolao.nome}</h1>
-            {celular ? <Menu rotulo="Opções do bolão" opcoes={acoes} /> : (
-              <div className="sala-acoes">
-                {acoes.map((a) => <button key={a.texto} type="button" className="botao-contorno" onClick={a.acao}>{a.texto}</button>)}
-              </div>
-            )}
-          </div>
-
           {participantes.length === 1 && (
             <div className="cartao-codigo">
               <span>Bolão criado. Mande este código para a turma</span>
@@ -234,12 +252,6 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
             </div>
           ) : (
             <>
-              {faltam.length > 0 && (
-                <div className="faltam">
-                  <p><strong>{faltam.length === 1 ? "Falta 1 palpite" : `Faltam ${faltam.length} palpites`}</strong> para as próximas 24 horas</p>
-                  <button type="button" className="botao" onClick={() => irParaJogo(faltam[0])}>Palpitar</button>
-                </div>
-              )}
               {temAberto && Object.keys(meus).length === 0 && (
                 <p className="primeira-vez">
                   Placar exato vale 3 pontos; só o vencedor ou o empate, 1.{" "}
@@ -247,7 +259,7 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
                 </p>
               )}
               {!temAberto && !buscando && (
-                <div className="faltam">
+                <div className="recado">
                   <p>{dono ? "Nenhum jogo aberto para palpites. Escolha outras ligas para trazer mais." : "Nenhum jogo aberto. Os próximos chegam quando quem criou o bolão abrir a página."}</p>
                   {dono ? <button type="button" className="botao-contorno" onClick={() => abrir("ligas")}>Escolher ligas</button> : avisarDono}
                 </div>
@@ -315,6 +327,6 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
           <FormResultado jogo={jogo} cores={dados.cores} onSalvar={aplicar(regras.salvarResultado)} onPronto={fechar} />
         </Janela>
       )}
-    </>
+    </CoresTurma>
   );
 }

@@ -1,11 +1,15 @@
 # Identidade do bolão
 
-- **Ideia:** a tela é o gramado à noite. Os jogos são faixas de grama cortada, o texto é cal e o amarelo é o cartão.
-- **Letras:** Barlow Semi Condensed (times, placares, títulos) e Barlow (o resto). Lembram placas e placares; licença SIL OFL 1.1.
-- **Cores:** ficam em `src/App.css`. O amarelo marca só três coisas: a ação principal, o que está selecionado e quem pontuou.
-  Na classificação, a faixa amarela é só de quem lidera sozinho; empate no topo fica com o número amarelo.
-- **Palpite:** campo claro, como uma placa de placar, é palpite salvo. Campo só com contorno está vazio ou por salvar.
-- **Marca registrada do site:** os palpites da turma embaixo de cada jogo e as camisas desenhadas nas cores dos times.
-- **Não usar:** escudos oficiais (são marcas registradas), degradês, cartões com sombra, maiúsculas em rótulos.
-- **Referência:** 365Scores, pela organização (jogos por dia, placar no centro, menu embaixo no celular). O visual não é copiado.
-- `proposta-visual.html` é a prévia aprovada em 28/12/2026, com dados de exemplo.
+- **Ideia:** futebol de botão. Cada pessoa da turma é um botão com a sua cor, e cada jogo é uma ficha branca sobre um fundo azul-claro.
+- **Marca registrada do site:** a mesa. Quando o jogo começa, os botões aparecem no lado em que cada um apostou (casa,
+  empate ou visitante) e o lado que está acertando acende em amarelo. Se a página já estava aberta, eles entram em campo.
+- **Letra:** Rubik, uma família só; os pesos fazem a diferença. Licença SIL OFL 1.1.
+- **Cores:** ficam no alto de `src/App.css`; as dos botões, em `src/turma.js`. São doze, todas legíveis com letra branca.
+  A cor sai do identificador da pessoa, então é a mesma em todos os aparelhos. Com mais de doze pessoas, elas se repetem.
+- **O que cada cor diz:** azul é o alto da página e o palpite salvo; amarelo é a ação principal e o lado que está acertando;
+  escuro é o dia escolhido; vermelho é jogo ao vivo, pouco tempo ou erro. Nenhuma informação depende só da cor.
+- **Palpite:** campo azul cheio é palpite salvo. Campo só com contorno está vazio ou por salvar.
+- **Classificação:** o botão traz a posição. Só quem lidera sozinho ganha o botão grande.
+- **Formas:** o que se aperta é pílula; campo tem canto de 12px; ficha, de 18px. Uma ficha nunca fica dentro de outra.
+- **Não usar:** escudos oficiais (são marcas registradas), maiúsculas em rótulos, sombra fora dos botões e dos menus.
+- **Escolha:** visual aprovado em 30/12/2026, entre três propostas. Antes dele o tema era o gramado à noite, em verde-escuro.

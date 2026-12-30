@@ -51,12 +51,12 @@ export default function LinhaJogo({ jogo, aoVivo, agora, seguida, palpites, part
         )}
       </Confronto>
 
-      <Palpites jogo={jogo} palpites={palpites}>
+      <Palpites jogo={jogo} palpites={palpites} placar={fechado ? aoVivo : null}>
         {!fechado && (doJogo.length === 0 || faltam.length > 0) && (
-          <li><button type="button" className="botao-contorno" onClick={() => onAbrir("palpites", jogo.id)}>{textoPalpitar}</button></li>
+          <button type="button" className="botao-contorno" onClick={() => onAbrir("palpites", jogo.id)}>{textoPalpitar}</button>
         )}
         {esperaResultado && (
-          <li><button type="button" className="botao-contorno" onClick={() => onAbrir("resultado", jogo.id)}>Lançar resultado</button></li>
+          <button type="button" className="botao-contorno" onClick={() => onAbrir("resultado", jogo.id)}>Lançar resultado</button>
         )}
       </Palpites>
 

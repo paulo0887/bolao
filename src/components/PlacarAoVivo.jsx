@@ -3,7 +3,7 @@ export default function PlacarAoVivo({ placar }) {
   return (
     <>
       <strong className="placar">{placar.placarCasa} × {placar.placarFora}</strong>
-      <small>{placar.tempo}</small>
+      <small className="ao-vivo">{placar.tempo}</small>
     </>
   );
 }

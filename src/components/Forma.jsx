@@ -1,6 +1,6 @@
 const TIPOS = { 3: ["exato", "placar exato"], 1: ["certo", "acertou o resultado"], 0: ["errou", "errou"] };
 
-// Um cartãozinho por jogo encerrado, do mais antigo para o mais recente.
+// Um botãozinho por jogo encerrado, do mais antigo para o mais recente.
 export default function Forma({ pontos }) {
   if (pontos.length === 0) return null;
   return (

@@ -5,10 +5,16 @@ import { criarSalvador, descreverPerdido, interpretarRascunhos } from '../src/sa
 const r = (placarCasa, placarFora, mais) => ({ liga: 'ger.1', nome: 'A × B', placarCasa, placarFora, ...mais })
 const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms))
 
+// Espera acontecer, em vez de adivinhar o tempo: num computador ocupado os relógios atrasam.
+async function ate(aconteceu) {
+  const limite = Date.now() + 2000
+  while (!aconteceu() && Date.now() < limite) await dormir(2)
+}
+
 function montar({ respostas = [], iniciais, demora = 0 } = {}) {
   const [gravados, guardados] = [[], { ...iniciais }]
   const salvador = criarSalvador({
-    iniciais, espera: 10, mostrarSalvo: 20,
+    iniciais, espera: 10, mostrarSalvo: 80,
     gravar: async (...pedido) => {
       gravados.push(pedido)
       await dormir(demora)
@@ -25,12 +31,12 @@ test('salva sozinho, uma vez só, depois de uma pausa', async () => {
   salvador.mudar('1', r('10', '0'))
   assert.deepEqual(gravados, [])
   assert.equal(guardados['1'].placarCasa, '10') // já está seguro no aparelho
-  await dormir(20)
+  await ate(() => salvador.ler().situacoes['1']?.tipo === 'salvo')
   assert.deepEqual(gravados, [['1', 'ger.1', { placarCasa: 10, placarFora: 0 }]])
   assert.deepEqual(guardados, {})
   assert.deepEqual(salvador.ler().rascunhos, {})
   assert.equal(salvador.ler().situacoes['1'].tipo, 'salvo')
-  await dormir(40)
+  await ate(() => !salvador.ler().situacoes['1'])
   assert.deepEqual(salvador.ler().situacoes, {})
 })
 
@@ -44,11 +50,11 @@ test('placar pela metade fica guardado e não impede salvar os outros', async ()
 })
 
 test('mudança feita durante o salvamento também é salva', async () => {
-  const { salvador, gravados } = montar({ demora: 25 })
+  const { salvador, gravados } = montar({ demora: 60 })
   salvador.mudar('1', r('1', '0'))
-  await dormir(18)
+  await ate(() => gravados.length === 1)
   salvador.mudar('1', r('2', '0'))
-  await dormir(90)
+  await ate(() => gravados.length === 2 && !salvador.ler().rascunhos['1'])
   assert.deepEqual(gravados.map(([, , p]) => p.placarCasa), [1, 2])
   assert.deepEqual(salvador.ler().rascunhos, {})
 })
@@ -56,7 +62,7 @@ test('mudança feita durante o salvamento também é salva', async () => {
 test('com erro o rascunho continua e dá para tentar de novo', async () => {
   const { salvador, guardados } = montar({ respostas: ['Sem internet'] })
   salvador.mudar('1', r('1', '0'))
-  await dormir(20)
+  await ate(() => salvador.ler().situacoes['1']?.tipo === 'erro')
   assert.deepEqual(salvador.ler().situacoes['1'], { tipo: 'erro', erro: 'Sem internet' })
   assert.ok(guardados['1'])
   await salvador.retomar()

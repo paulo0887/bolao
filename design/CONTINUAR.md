@@ -1,4 +1,4 @@
-# Onde parou o bolão online (28/12/2026)
+# Onde parou o bolão online (29/12/2026)
 
 O plano está em [PLANO-ONLINE.md](PLANO-ONLINE.md). O projeto do Firebase (`bolao-c195e`) já existe e está em
 `src/online/config.js`, então o site abre pedindo login. O passo a passo usado está em [GUIA-FIREBASE.md](GUIA-FIREBASE.md).
@@ -15,7 +15,8 @@ O plano está em [PLANO-ONLINE.md](PLANO-ONLINE.md). O projeto do Firebase (`bol
 
 - Contador do tempo que falta para cada jogo e placar ao vivo, renovado a cada minuto. O placar ao vivo fica só na tela:
   não é gravado nem dá pontos. Na ESPN, a lista do mês chega uns 8 minutos atrasada; a do dia vem na hora.
-- Visto no Firebase real em 29/12/2026: os palpites se abriram quando o jogo começou.
+- Visto no Firebase real em 29/12/2026: os palpites se abriram quando o jogo começou, e o resultado e os pontos
+  entraram sozinhos no fim.
 
 ## Corrigido nesses testes
 - Quem estava com a página aberta quando o jogo começava não via os palpites dos outros. No simulador, a regra usa a
@@ -24,11 +25,8 @@ O plano está em [PLANO-ONLINE.md](PLANO-ONLINE.md). O projeto do Firebase (`bol
 - Sair do bolão sem internet deixava a tela presa em "Um instante…".
 - Quem saía e voltava tinha os palpites de antes, mas a turma não via "já palpitou".
 
-## Falta testar
-- No Firebase real: resultado e pontos entrando sozinhos no fim do jogo.
-
 ## Falta fazer
-- Enviar as regras novas (`npx firebase-tools deploy --only firestore --project bolao-c195e`) depois do teste com jogo real.
+- Enviar as regras novas (`npx firebase-tools deploy --only firestore --project bolao-c195e`), porque o botão de apagar depende delas.
 - Publicar só com o OK do dono do site.
 
 ## Rodar em outro computador

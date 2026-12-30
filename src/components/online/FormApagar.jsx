@@ -9,7 +9,13 @@ export default function FormApagar({ nome, onApagar }) {
   const [erro, setErro] = useState(null);
 
   if (!aberto) {
-    return <button type="button" className="btn-sm btn-sm-danger" onClick={() => setAberto(true)}>Apagar bolão</button>;
+    return (
+      <section className="apagar">
+        <h3>Apagar o bolão</h3>
+        <p>Jogos, palpites e classificação somem para todos.</p>
+        <button type="button" className="btn-sm btn-sm-danger" onClick={() => setAberto(true)}>Apagar bolão</button>
+      </section>
+    );
   }
 
   const enviar = (e) => {

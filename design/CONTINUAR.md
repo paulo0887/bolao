@@ -1,4 +1,4 @@
-# Onde parou o bolão online (29/12/2026)
+# Onde parou o bolão online (30/12/2026)
 
 O plano está em [PLANO-ONLINE.md](PLANO-ONLINE.md). O projeto do Firebase (`bolao-c195e`) já existe e está em
 `src/online/config.js`, então o site abre pedindo login. O passo a passo usado está em [GUIA-FIREBASE.md](GUIA-FIREBASE.md).
@@ -25,9 +25,11 @@ O plano está em [PLANO-ONLINE.md](PLANO-ONLINE.md). O projeto do Firebase (`bol
 - Sair do bolão sem internet deixava a tela presa em "Um instante…".
 - Quem saía e voltava tinha os palpites de antes, mas a turma não via "já palpitou".
 
-## Falta fazer
-- Enviar as regras novas (`npx firebase-tools deploy --only firestore --project bolao-c195e`), porque o botão de apagar depende delas.
-- Publicar só com o OK do dono do site.
+## No ar
+- Publicado em 30/12/2026: https://bolao-c195e.web.app, com as regras de segurança novas.
+- Para publicar uma mudança: `git pull`, `npm run build` e
+  `npx firebase-tools deploy --only hosting --project bolao-c195e`. Se mudar o `firestore.rules`, antes:
+  `npx firebase-tools deploy --only firestore --project bolao-c195e`.
 
 ## Rodar em outro computador
 1. `git clone https://github.com/paulo0887/bolao.git` e, na pasta, `npm install`

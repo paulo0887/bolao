@@ -177,16 +177,11 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
   const semPalpite = proximoSemPalpite(vez.fila, faltam, vez.jogo);
   const chaveVez = vez.jogo && chaveDe(vez.jogo);
 
-  const passar = (jogo) => {
-    vez.ir(jogo);
-    window.scrollTo(0, 0);
-  };
-
   // O teclado do celular só abre se o foco mudar durante o toque; por isso o flushSync.
   const irParaJogo = (j) => {
     flushSync(() => {
       setAba("jogos");
-      passar(j);
+      vez.ir(j);
     });
     const campos = document.getElementById(`jogo-${chaveDe(j)}`)?.querySelectorAll(".gol") ?? [];
     [...campos].find((c) => c.value === "")?.focus({ preventScroll: true });
@@ -242,7 +237,7 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
 
       <div className={verJogos ? "miolo miolo-jogos" : "miolo"}>
         {verJogos && (
-          <FitaJogos vez={{ ...vez, ir: passar }} jogos={dados.jogos} cores={dados.cores} aoVivo={aoVivo} meus={meus} faltando={faltando} agora={agora} />
+          <FitaJogos vez={vez} jogos={dados.jogos} cores={dados.cores} aoVivo={aoVivo} meus={meus} faltando={faltando} agora={agora} />
         )}
         <main>
           {participantes.length === 1 && (
@@ -284,7 +279,7 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
                 chave={chaveVez}
                 sentido={vez.sentido}
                 arrastar={celular}
-                onPassar={(sentido) => passar(sentido > 0 ? vez.seguinte : vez.anterior)}
+                onPassar={(sentido) => vez.ir(sentido > 0 ? vez.seguinte : vez.anterior)}
               >
                 <JogoDaVez
                   jogo={vez.jogo}
@@ -304,14 +299,14 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
                 />
               </Palco>
               <div className="passar">
-                <button type="button" className="passo passo-volta" aria-label="Jogo anterior" aria-disabled={!vez.anterior} onClick={() => passar(vez.anterior)}><IconeSeta /></button>
+                <button type="button" className="passo passo-volta" aria-label="Jogo anterior" aria-disabled={!vez.anterior} onClick={() => vez.ir(vez.anterior)}><IconeSeta /></button>
                 {semPalpite ? (
                   <button type="button" className="botao" onClick={() => irParaJogo(semPalpite)}>
                     Próximo sem palpite
                     <small>{faltam.length === 1 ? "Falta 1" : `Faltam ${faltam.length}`} nas próximas 24 h</small>
                   </button>
                 ) : temAberto && <span>{faltam.length === 0 ? "Palpites em dia" : "Só falta este palpite"}</span>}
-                <button type="button" className="passo" aria-label="Próximo jogo" aria-disabled={!vez.seguinte} onClick={() => passar(vez.seguinte)}><IconeSeta /></button>
+                <button type="button" className="passo" aria-label="Próximo jogo" aria-disabled={!vez.seguinte} onClick={() => vez.ir(vez.seguinte)}><IconeSeta /></button>
               </div>
               <p className="so-leitor" role="status">{vez.jogo.timeCasa} × {vez.jogo.timeFora}</p>
             </>

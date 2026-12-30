@@ -4,11 +4,12 @@ import Confirmacao from "./Confirmacao";
 import Confronto from "./Confronto";
 import Menu from "./Menu";
 import Palpites from "./Palpites";
+import PlacarAoVivo from "./PlacarAoVivo";
 import { horaDe } from "../datas";
 import { listarParticipantes, palpiteFechado } from "../regras";
 import { descreverJogo, faltaPlacar } from "../situacao";
 
-export default function LinhaJogo({ jogo, agora, seguida, palpites, participantes, cores, onAbrir, onExcluir, onDesfazer }) {
+export default function LinhaJogo({ jogo, aoVivo, agora, seguida, palpites, participantes, cores, onAbrir, onExcluir, onDesfazer }) {
   const [confirmar, setConfirmar] = useState(null); // null | "excluir" | "desfazer"
 
   const encerrado = Boolean(jogo.resultado);
@@ -42,7 +43,7 @@ export default function LinhaJogo({ jogo, agora, seguida, palpites, participante
             <strong className="placar">{jogo.resultado.placarCasa} × {jogo.resultado.placarFora}</strong>
             <small>Encerrado</small>
           </>
-        ) : (
+        ) : fechado && aoVivo ? <PlacarAoVivo placar={aoVivo} /> : (
           <>
             <strong className="hora">{horaDe(jogo) ?? "×"}</strong>
             {legenda && <small>{legenda}</small>}

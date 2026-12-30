@@ -306,6 +306,7 @@ main > .cartao-codigo { margin-bottom: 24px; }
 
 .turma { display: grid; gap: 16px; }
 .turma .btn-sm { justify-self: start; }
+.apagar { display: grid; gap: 12px; padding-top: 16px; border-top: 1px solid var(--risco); }
 .palpites:empty { display: none; }
 
 /* LIGAS */
@@ -405,6 +406,8 @@ main > .cartao-codigo { margin-bottom: 24px; }
 
 .meio { text-align: center; }
 .meio small { display: block; margin-top: 4px; }
+.meio .contador { margin-top: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.contador.perto { color: var(--cartao); }
 .placar { display: block; font-size: 30px; font-weight: 700; line-height: 1; white-space: nowrap; }
 .hora { font-size: 24px; font-weight: 600; line-height: 1; }
 

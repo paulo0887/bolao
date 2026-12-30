@@ -5,6 +5,7 @@ import { clubeConhecido } from './times.js'
 const MESES_A_FRENTE = 2
 
 const mesDe = (data) => `${data.getFullYear()}${String(data.getMonth() + 1).padStart(2, '0')}`
+const diaDe = (data) => `${mesDe(data)}${String(data.getDate()).padStart(2, '0')}`
 
 // `marcados` existe no bolão online: jogos com palpites que ainda estão escondidos.
 const jogosComPalpite = (dados) => new Set([...dados.palpites.map((p) => p.jogoId), ...(dados.marcados ?? [])])
@@ -15,25 +16,28 @@ export function esperandoResultado(dados) {
   return dados.jogos.filter((j) => j.liga && !j.resultado && comPalpite.has(j.id))
 }
 
-// completo: este mês e os próximos de cada liga seguida. Senão, só os meses dos jogos em aberto.
+// completo: este mês e os próximos de cada liga seguida. Sempre: o dia dos jogos já começados com palpites.
+// A lista do mês chega vários minutos atrasada na fonte; a do dia vem na hora. Por isso os dias ficam
+// no fim: valem mais que os meses.
 export function montarPedidos(dados, completo, agora = new Date()) {
-  const pedidos = new Map()
-  const incluir = (liga, mes) => pedidos.set(`${liga} ${mes}`, { liga, mes })
+  const [meses, dias] = [new Map(), new Map()]
+  const incluir = (mapa, liga, datas) => mapa.set(`${liga} ${datas}`, { liga, datas })
   for (const jogo of esperandoResultado(dados)) {
-    if (!completo && !palpiteFechado(jogo, agora)) continue
-    // A fonte separa os meses pelo horário dos Estados Unidos, algumas horas atrás do nosso.
     const inicio = new Date(jogo.data)
-    incluir(jogo.liga, mesDe(inicio))
-    incluir(jogo.liga, mesDe(new Date(inicio.getTime() - 5 * 3600000)))
+    // A fonte separa as datas pelo horário dos Estados Unidos, algumas horas atrás do nosso.
+    for (const data of [inicio, new Date(inicio.getTime() - 5 * 3600000)]) {
+      if (completo) incluir(meses, jogo.liga, mesDe(data))
+      if (palpiteFechado(jogo, agora)) incluir(dias, jogo.liga, diaDe(data))
+    }
   }
   if (completo) {
     for (const liga of dados.ligas) {
       for (let i = 0; i <= MESES_A_FRENTE; i++) {
-        incluir(liga, mesDe(new Date(agora.getFullYear(), agora.getMonth() + i, 1)))
+        incluir(meses, liga, mesDe(new Date(agora.getFullYear(), agora.getMonth() + i, 1)))
       }
     }
   }
-  return [...pedidos.values()]
+  return [...meses.values(), ...dias.values()]
 }
 
 // Tira jogos de liga que ninguém palpitou e que já fecharam ou são de ligas não seguidas.

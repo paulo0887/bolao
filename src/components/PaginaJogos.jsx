@@ -3,7 +3,7 @@ import ListaDias from "./ListaDias";
 import { nomeDaLiga } from "../ligas";
 import { listarParticipantes } from "../regras";
 
-export default function PaginaJogos({ dados, agora, buscando, onAbrir, onExcluir, onDesfazer }) {
+export default function PaginaJogos({ dados, aoVivo, agora, buscando, onAbrir, onExcluir, onDesfazer }) {
   const { jogos, palpites, cores, ligas } = dados;
 
   if (jogos.length === 0) {
@@ -34,6 +34,7 @@ export default function PaginaJogos({ dados, agora, buscando, onAbrir, onExcluir
           <LinhaJogo
             key={jogo.id}
             jogo={jogo}
+            aoVivo={aoVivo[jogo.externo]}
             agora={agora}
             seguida={ligas.includes(jogo.liga)}
             palpites={palpites}

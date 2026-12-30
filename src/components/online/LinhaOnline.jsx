@@ -2,15 +2,17 @@ import { useState } from "react";
 import CampoPlacar from "../CampoPlacar";
 import Confirmacao from "../Confirmacao";
 import Confronto from "../Confronto";
+import Contador from "../Contador";
 import ItemAnimado from "../ItemAnimado";
 import Menu from "../Menu";
 import Palpites from "../Palpites";
+import PlacarAoVivo from "../PlacarAoVivo";
 import { horaDe } from "../../datas";
 import { palpiteFechado } from "../../regras";
 import { descreverJogo, faltaPlacar } from "../../situacao";
 
 // `dono` traz as ações de quem criou o bolão; para os outros é null.
-export default function LinhaOnline({ jogo, agora, dados, uid, quemPalpitou, nomes, valor, onMudar, dono }) {
+export default function LinhaOnline({ jogo, aoVivo, agora, dados, uid, quemPalpitou, nomes, valor, onMudar, dono }) {
   const [excluir, setExcluir] = useState(false);
   const fechado = palpiteFechado(jogo, agora);
   const encerrado = Boolean(jogo.resultado);
@@ -31,7 +33,7 @@ export default function LinhaOnline({ jogo, agora, dados, uid, quemPalpitou, nom
   return (
     <ItemAnimado className="jogo">
       <Confronto jogo={jogo} cores={dados.cores}>
-        {fechado ? (
+        {fechado && !encerrado && aoVivo ? <PlacarAoVivo placar={aoVivo} /> : fechado ? (
           <>
             <strong className={encerrado ? "placar" : "hora"}>
               {encerrado ? `${jogo.resultado.placarCasa} × ${jogo.resultado.placarFora}` : hora ?? "×"}
@@ -42,6 +44,7 @@ export default function LinhaOnline({ jogo, agora, dados, uid, quemPalpitou, nom
           <>
             <CampoPlacar jogo={jogo} valor={valor} onMudar={onMudar} />
             <small>{legenda ?? hora}</small>
+            <Contador jogo={jogo} />
           </>
         )}
       </Confronto>

@@ -10,6 +10,8 @@ service cloud.firestore {
     function participa(b) {
       return logado() && exists(/databases/$(db)/documents/boloes/$(b)/participantes/$(eu()));
     }
+    // O dono marcou o bolão como apagado: não tem volta, ninguém mais entra e ele pode limpar tudo.
+    function apagando(b) { return ehDono(b) && get(caminho(b)).data.get('apagado', false); }
     function texto(valor, maximo) { return valor is string && valor.size() > 0 && valor.size() <= maximo; }
     function codigoValido(c) { return c.matches('^[A-Z]{3}-[A-Z0-9]{5}$'); }
 
@@ -40,23 +42,29 @@ service cloud.firestore {
       }
       allow get: if participa(b);
       allow create: if logado() && bolaoValido();
-      allow update: if logado() && resource.data.dono == eu() && bolaoValido();
+      allow update: if logado() && resource.data.dono == eu() && !resource.data.get('apagado', false) && bolaoValido();
+      allow update: if logado() && resource.data.dono == eu() && request.resource.data.apagado == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['apagado']);
+      allow delete: if apagando(b);
 
       match /participantes/{u} {
         allow read: if participa(b);
         allow create: if logado() && u == eu()
           && request.resource.data.keys().hasOnly(['nome', 'codigo', 'entrouEm'])
           && texto(request.resource.data.nome, 40)
-          && request.resource.data.codigo == getAfter(caminho(b)).data.codigo;
+          && request.resource.data.codigo == getAfter(caminho(b)).data.codigo
+          && !getAfter(caminho(b)).data.get('apagado', false);
         allow update: if logado() && u == eu() && texto(request.resource.data.nome, 40)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome']);
         // Cada um pode sair; o dono pode remover os outros, mas não a si mesmo.
         allow delete: if logado() && (u == eu()) != ehDono(b);
+        allow delete: if apagando(b);
       }
 
       // Cópia particular dos próprios palpites, para abrir a página com uma leitura só.
       match /meus/{u} {
         allow read, write: if participa(b) && u == eu();
+        allow read, delete: if apagando(b);
       }
 
       // Em quais jogos a pessoa já palpitou, sem os placares.
@@ -71,6 +79,7 @@ service cloud.firestore {
       match /ligas/{l} {
         allow read: if participa(b);
         allow write: if logado() && getAfter(caminho(b)).data.dono == eu();
+        allow delete: if apagando(b);
 
         match /jogos/{j}/palpites/{u} {
           function jogo() { return get(/databases/$(db)/documents/boloes/$(b)/ligas/$(l)).data.jogos.get(j, null); }
@@ -84,6 +93,7 @@ service cloud.firestore {
             && request.resource.data.keys().hasOnly(['placarCasa', 'placarFora'])
             && gol(request.resource.data.placarCasa) && gol(request.resource.data.placarFora);
           allow delete: if participa(b) && u == eu() && aberto();
+          allow delete: if apagando(b);
         }
       }
     }

@@ -3,9 +3,10 @@ import { trocarCodigo } from "../../online/banco";
 import { linkDoConvite } from "../../online/useRota";
 import Confirmacao from "../Confirmacao";
 import Mensagem from "../Mensagem";
+import FormApagar from "./FormApagar";
 
 // Convite e participantes.
-export default function Turma({ id, bolao, participantes, uid, onSair }) {
+export default function Turma({ id, bolao, participantes, uid, onSair, onApagar }) {
   const [aviso, setAviso] = useState(null); // { tipo, texto }
   const [confirmar, setConfirmar] = useState(null); // { pergunta, acao, fazer }
   const dono = bolao.dono === uid;
@@ -74,7 +75,11 @@ export default function Turma({ id, bolao, participantes, uid, onSair }) {
           </li>
         ))}
       </ul>
-      {!dono && <button type="button" className="btn-sm btn-sm-danger" onClick={sair}>Sair do bolão</button>}
+      {dono ? (
+        <FormApagar nome={bolao.nome} onApagar={onApagar} />
+      ) : (
+        <button type="button" className="btn-sm btn-sm-danger" onClick={sair}>Sair do bolão</button>
+      )}
     </div>
   );
 }

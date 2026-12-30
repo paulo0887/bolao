@@ -478,14 +478,17 @@ main > .alert { margin-bottom: 16px; }
 .meu .aposta-nome { font-weight: 700; }
 .meu .disco { outline: 3px solid var(--tinta); outline-offset: 2px; margin-bottom: 2px; }
 
-.quem-palpitou { margin-top: 6px; text-align: center; font-size: 15px; color: var(--suave); }
-.quem-palpitou button { min-height: 32px; padding: 0 12px; font-size: 15px; text-decoration: underline; text-decoration-color: var(--borda); text-underline-offset: 3px; border-radius: var(--pilula); }
-.quem-palpitou button:hover { color: var(--azul); }
-.quem-palpitou p { margin-top: 8px; }
+/* Antes do jogo: quem já deixou o palpite pronto e quem falta. */
+.banco { display: grid; justify-items: center; gap: 12px; margin-top: 28px; padding: 14px 8px; text-align: center; color: var(--mesa-letra); background: var(--mesa); border-radius: 12px; }
+.banco h3 { font-size: 16px; font-weight: 500; }
+.banco p { font-size: 14px; }
+.banco ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 4px; color: var(--tinta); }
+.banco li { display: grid; justify-items: center; align-content: start; gap: 4px; width: 64px; font-size: 14px; line-height: 1.15; }
+.banco li > span { max-width: 100%; overflow-wrap: break-word; hyphens: auto; }
+.banco .disco { --lado: 40px; font-size: 16px; }
+.banco .falta { color: var(--mesa-letra); }
+.banco .falta .disco { color: inherit; background: none; border: 2px dashed var(--borda); box-shadow: none; }
 
-.pessoas-lista { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; padding-top: 6px; color: var(--tinta); }
-.pessoas-lista li { display: flex; align-items: center; gap: 6px; }
-.pessoas-lista .disco,
 .pessoas button .disco { --lado: 20px; }
 
 .aviso-palpite {
@@ -498,6 +501,101 @@ main > .alert { margin-bottom: 16px; }
   font-size: 15px;
   text-align: center;
 }
+
+/* UM JOGO POR VEZ: a fita com todos os jogos, o jogo no palco e a classificação. */
+.miolo-jogos { grid-template-columns: 280px minmax(0, 1fr) 320px; gap: 20px; }
+.miolo-jogos .classificacao ol li { grid-template-columns: auto minmax(0, 1fr) 62px; }
+.miolo-jogos .classificacao ol .forma { display: none; }
+
+.fita {
+  position: sticky;
+  top: 20px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-self: start;
+  max-height: calc(100dvh - 40px);
+  overflow: hidden;
+  background: var(--ficha);
+  border-radius: var(--raio-ficha);
+}
+
+.fita-filtro { padding: 12px 12px 4px; }
+.fita-filtro > .desenho,
+.fita-filtro > span { display: none; }
+.fita-dias { grid-row: 2; overflow-y: auto; padding: 4px 8px 12px; scrollbar-width: thin; scrollbar-color: var(--borda) transparent; }
+.fita h2 { padding: 12px 10px 4px; font-size: 15px; font-weight: 600; color: var(--suave); }
+
+.fita-dia button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 10px;
+  font-size: 15px;
+  line-height: 1.2;
+  text-align: left;
+  border-radius: 12px;
+  transition: background 0.15s;
+}
+
+.fita-dia button:hover { background: var(--azul-claro); }
+.fita-dia button:focus-visible { outline-offset: -3px; }
+.fita-dia li + li { margin-top: 2px; }
+.fita-dia .falta { background: var(--aceso); }
+.fita-dia .falta:hover { background: var(--amarelo-claro); }
+.fita-dia [aria-current] { --foco: var(--amarelo); }
+.fita-dia [aria-current],
+.fita-dia [aria-current]:hover { color: var(--na-cor); background: var(--tinta); }
+.fita-hora { display: flex; align-items: center; gap: 2px; font-weight: 600; }
+.fita-hora .desenho { width: 14px; height: 14px; stroke-width: 3.5; color: var(--azul); }
+.fita-hora.ao-vivo { color: var(--erro); }
+.fita-dia [aria-current] :is(.ao-vivo, .desenho) { color: inherit; }
+.fita-mais { width: 100%; min-height: 44px; font-size: 15px; font-weight: 500; color: var(--azul); border-radius: 12px; }
+.fita-mais:hover { background: var(--azul-claro); }
+
+.par { display: flex; }
+.par .camisa { width: 24px; height: 24px; }
+.par .camisa + .camisa { margin-left: -6px; }
+
+.palco { position: relative; }
+.jogo-da-vez { padding: 24px; }
+.jogo-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 16px; margin-bottom: 28px; }
+.jogo-topo h2 { font-size: 16px; font-weight: 600; }
+.jogo-topo span { font-size: 15px; color: var(--suave); }
+.com-menu { padding-right: 28px; }
+.jogo-da-vez > .menu { top: 12px; right: 6px; }
+.jogo-da-vez .time { flex-direction: column; gap: 10px; font-size: 18px; text-align: center; }
+.jogo-da-vez .time > span { max-width: 100%; hyphens: auto; }
+.jogo-da-vez .camisa { width: 92px; height: 92px; }
+.jogo-da-vez .placar { font-size: 60px; }
+.jogo-da-vez .hora { font-size: 40px; }
+.jogo-da-vez .gol { width: 68px; height: 76px; font-size: 38px; border-radius: 16px; }
+.jogo-da-vez .palpites { margin-top: 28px; }
+.jogo-da-vez .lado { padding-block: 14px 18px; }
+
+.passar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.passar > span { color: var(--suave); }
+.passar .botao { min-width: 240px; min-height: 52px; line-height: 1.25; }
+.passar .botao small { display: block; font-size: 13px; font-weight: 400; color: inherit; }
+
+.passo {
+  display: grid;
+  place-content: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  color: var(--azul);
+  background: var(--ficha);
+  border: 1.5px solid var(--borda);
+  border-radius: 50%;
+  transition: background 0.15s;
+}
+
+.passo:hover { background: var(--azul-claro); }
+.passo-volta .desenho { transform: rotate(180deg); }
+.passo[aria-disabled='true'] { color: var(--borda); background: none; border-color: var(--risco); cursor: default; }
 
 /* MENU */
 .menu { position: relative; }
@@ -737,9 +835,28 @@ main > .cartao-codigo { margin-bottom: 20px; }
 
 @media (min-width: 801px) and (max-width: 1080px) {
   .miolo { grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; padding-inline: 20px; }
+  .miolo-jogos { grid-template-columns: 92px minmax(0, 1fr) 280px; gap: 14px; }
   header, .topo { padding-inline: 20px; }
   .classificacao .forma { display: none; }
   .classificacao ol li { grid-template-columns: auto minmax(0, 1fr) 62px; }
+}
+
+/* Fita estreita: só as camisas e a hora. As ligas ficam atrás de um botão com a lista do próprio aparelho. */
+@media (max-width: 1080px) {
+  .fita-nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .fita-dia button { position: relative; grid-template-columns: minmax(0, 1fr); place-content: center; justify-items: center; gap: 2px; min-height: 60px; padding: 4px 0; font-size: 14px; }
+  .fita h2 { padding-inline: 0; font-size: 14px; text-align: center; }
+  .fita-mais { font-size: 14px; line-height: 1.2; }
+  .jogo-da-vez .time { font-size: 17px; }
+
+  .fita-filtro { position: relative; display: grid; place-content: center; justify-items: center; min-height: 60px; margin: 8px 8px 0; padding: 0; font-size: 14px; font-weight: 500; line-height: 1.2; border-radius: 12px; }
+  .fita-filtro > .desenho,
+  .fita-filtro > span { display: block; }
+  .fita-filtro .campo { position: absolute; inset: 0; min-height: 0; opacity: 0; cursor: pointer; }
+  .fita-filtro:hover { background: var(--azul-claro); }
+  .fita-filtro:focus-within { outline: 3px solid var(--foco); outline-offset: -3px; }
+  .filtrando,
+  .filtrando:hover { --foco: var(--amarelo); color: var(--na-cor); background: var(--azul); }
 }
 
 /* CELULAR (mesma largura usada em useCelular) */
@@ -811,9 +928,31 @@ main > .cartao-codigo { margin-bottom: 20px; }
   .aposta { width: clamp(47px, 13.2vw, 56px); font-size: 13px; }
   .lado-nome { margin-inline: -2px; font-size: 13px; font-weight: 500; }
 
-  .quem-palpitou button { min-height: 44px; }
-  .quem-palpitou { margin: 0 0 -10px; }
-  .quem-palpitou > div { padding-bottom: 12px; }
+  .miolo-jogos { padding: 0 12px 160px; }
+  .fita { position: static; display: flex; align-items: flex-end; gap: 8px; max-height: none; margin: 0 -12px; padding: 8px 0 10px 12px; background: none; border-radius: 0; }
+  .fita-filtro { flex: none; width: 56px; min-height: 64px; margin: 0; background: var(--ficha); }
+  .fita-dias { display: flex; align-items: flex-end; flex: 1; gap: 12px; min-width: 0; padding: 0 12px 0 0; overflow-x: auto; scrollbar-width: none; }
+  .fita-dia { flex: none; }
+  .fita h2 { padding: 0 4px 4px; text-align: left; white-space: nowrap; }
+  .fita ul { display: flex; gap: 6px; }
+  .fita-dia li + li { margin: 0; }
+  .fita-dia button { width: 64px; min-height: 64px; background: var(--ficha); }
+  .fita-mais { flex: none; width: 72px; min-height: 64px; background: var(--ficha); }
+
+  .jogo-da-vez { padding: 16px 12px 18px; }
+  .jogo-topo { margin-bottom: 20px; }
+  .jogo-da-vez > .menu { top: 5px; right: 0; }
+  .jogo-da-vez .confronto { gap: 6px; }
+  .jogo-da-vez .time { font-size: clamp(14px, 4.2vw, 17px); }
+  .jogo-da-vez .camisa { width: 76px; height: 76px; }
+  .jogo-da-vez .placar { font-size: 48px; }
+  .jogo-da-vez .confronto .gol { width: clamp(48px, 14.5vw, 58px); height: 68px; font-size: 32px; }
+  .jogo-da-vez .palpites,
+  .banco { margin-top: 20px; }
+
+  .passar { position: fixed; inset: auto 0 calc(64px + env(safe-area-inset-bottom)); z-index: 1; min-height: 72px; margin: 0; padding: 10px 12px; background: var(--fundo); }
+  .passar .botao { flex: 1; min-width: 0; padding: 0 8px; }
+  .miolo-jogos .salvar { bottom: calc(136px + env(safe-area-inset-bottom)); }
 
   .palpitar .rotulo { max-width: none; }
   .salvar { bottom: calc(64px + env(safe-area-inset-bottom)); }

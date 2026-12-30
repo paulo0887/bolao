@@ -26,6 +26,7 @@ export default function LinhaOnline({
   const [escrevendo, setEscrevendo] = useState(false);
   const idAviso = useId();
   const fechado = palpiteFechado(jogo, agora);
+  const [jaFechado] = useState(fechado);
   const encerrado = Boolean(jogo.resultado);
   const legenda = encerrado ? "Encerrado" : descreverJogo(jogo, agora);
   const hora = horaDe(jogo);
@@ -84,9 +85,9 @@ export default function LinhaOnline({
       )}
 
       {fechado ? (
-        <Palpites jogo={jogo} palpites={dados.palpites} uid={uid}>
+        <Palpites jogo={jogo} palpites={dados.palpites} uid={uid} placar={aoVivo} estreia={!jaFechado}>
           {dono && faltaPlacar(jogo, agora) && (
-            <li><button type="button" className="botao-contorno" onClick={() => dono.abrir("resultado", jogo.id)}>Lançar resultado</button></li>
+            <button type="button" className="botao-contorno" onClick={() => dono.abrir("resultado", jogo.id)}>Lançar resultado</button>
           )}
         </Palpites>
       ) : <QuemPalpitou uids={quemPalpitou} participantes={participantes} />}

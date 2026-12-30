@@ -2,6 +2,7 @@ import { useState } from "react";
 import { trocarCodigo } from "../../online/banco";
 import { linkDoConvite } from "../../online/useRota";
 import Confirmacao from "../Confirmacao";
+import Disco from "../Disco";
 import Mensagem from "../Mensagem";
 import FormApagar from "./FormApagar";
 
@@ -66,9 +67,10 @@ export default function Turma({ id, bolao, participantes, uid, onSair, onApagar 
         <Confirmacao pergunta={confirmar.pergunta} acao={confirmar.acao} onConfirmar={executar} onCancelar={() => setConfirmar(null)} />
       )}
       <h3>{participantes.length === 1 ? "Só você por enquanto" : `${participantes.length} pessoas`}</h3>
-      <ul className="linhas-palpite">
+      <ul className="linhas-palpite linhas-turma">
         {participantes.map((p) => (
           <li key={p.uid}>
+            <Disco chave={p.uid}>{p.nome.trim()[0]?.toUpperCase()}</Disco>
             <span className="nome">{p.nome}{p.uid === uid && " (você)"}</span>
             {p.uid === bolao.dono && <small>Criou o bolão</small>}
             {dono && p.uid !== uid && <button type="button" className="botao-contorno" onClick={() => remover(p)}>Remover</button>}

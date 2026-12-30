@@ -2,6 +2,7 @@ import { useState } from "react";
 import CampoPlacar from "./CampoPlacar";
 import Confirmacao from "./Confirmacao";
 import Confronto from "./Confronto";
+import Disco from "./Disco";
 import FiltroLigas from "./FiltroLigas";
 import GruposDeJogos from "./GruposDeJogos";
 import Mensagem from "./Mensagem";
@@ -95,7 +96,7 @@ export default function PaginaPalpitar({ dados, agora, onSalvar, onEscolherLigas
       <h2>Quem está palpitando?</h2>
       <div className="pessoas" role="group" aria-label="Participante">
         {participantes.map((nome) => (
-          <button key={nome} type="button" aria-pressed={pessoa === nome} onClick={() => escolher(nome)}>{nome}</button>
+          <button key={nome} type="button" aria-pressed={pessoa === nome} onClick={() => escolher(nome)}><Disco chave={normalizar(nome)} />{nome}</button>
         ))}
         <button type="button" aria-pressed={pessoa === NOVA} onClick={() => escolher(NOVA)}>Nova pessoa</button>
       </div>

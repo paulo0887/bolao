@@ -12,7 +12,9 @@ import PaginaPalpitar from './components/PaginaPalpitar'
 import * as regras from './regras'
 import { definirLigas } from './sincronizar'
 import { useAgora } from './useAgora'
+import { coresDaTurma } from './turma'
 import { useCelular } from './useCelular'
+import { CoresTurma } from './useCorDaPessoa'
 import { useSincronia } from './useSincronia'
 import { CHAVE, carregar, interpretar, salvar } from './armazenamento'
 
@@ -76,10 +78,12 @@ function App() {
 
   const abas = celular ? [...ABAS, ABA_CLASSIFICACAO] : ABAS
   const aba = !celular && abaAtiva === 'classificacao' ? 'jogos' : abaAtiva
+  const turma = coresDaTurma(regras.listarParticipantes(dados.palpites).map(regras.normalizar))
   const classificacao = <Classificacao ranking={regras.montarRanking(dados)} />
 
   return (
     <MotionConfig reducedMotion="user">
+      <CoresTurma value={turma}>
       <header>
         <div className="marca">
           <img src="/favicon.svg" alt="" width="34" height="34" />
@@ -155,6 +159,7 @@ function App() {
           <FormPalpitesJogo jogo={jogo} dados={dados} onSalvar={aplicar(regras.salvarPalpites)} onPronto={fechar} />
         </Janela>
       )}
+      </CoresTurma>
     </MotionConfig>
   )
 }

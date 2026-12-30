@@ -3,8 +3,11 @@ import { esquecerBolao, observarMeusBoloes } from "../../online/banco";
 import { useBolao } from "../../online/useBolao";
 import { faltandoPalpite } from "../../online/conversao";
 import { montarRanking } from "../../regras";
+import { coresDaTurma } from "../../turma";
 import { useAgora } from "../../useAgora";
+import { CoresTurma } from "../../useCorDaPessoa";
 import { useTitulo } from "../../useTitulo";
+import Disco from "../Disco";
 
 function resumir({ dados, participantes, meus }, uid, agora) {
   const eu = montarRanking({ ...dados, participantes }).find((p) => p.chave === uid);
@@ -46,8 +49,10 @@ function CartaoBolao({ id, nome, conta, agora }) {
   return (
     <li>
       <a className="bolao" href={`#/bolao/${id}`}>
+        <CoresTurma value={coresDaTurma((bolao.participantes ?? []).map((p) => p.uid))}>
+          <Disco chave={conta.uid}>{r?.posicao}</Disco>
+        </CoresTurma>
         <strong>{bolao.bolao?.nome ?? nome}</strong>
-        <b>{r?.posicao}</b>
         {r?.faltam > 0 ? (
           <small className="aviso">{r.faltam === 1 ? "Falta 1 palpite" : `Faltam ${r.faltam} palpites`} para as próximas 24 horas</small>
         ) : (

@@ -2,20 +2,22 @@ import Camisa from "./Camisa";
 import { nomeCurto } from "../times";
 import { useCelular } from "../useCelular";
 
-// Time, camisa, centro (placar, hora ou campos), camisa, time.
+// Time da casa, centro (placar, hora ou campos) e time visitante.
 export default function Confronto({ jogo, cores, children }) {
   const celular = useCelular();
   const r = jogo.resultado;
-  const classe = (a, b) => (r && r[a] < r[b] ? " perdeu" : "");
-  const nome = (time) => (celular ? nomeCurto(time) : time);
+  const time = (nome, lado, meus, deles) => (
+    <div className={`time ${lado}${r && r[meus] < r[deles] ? " perdeu" : ""}`}>
+      <Camisa time={nome} cores={cores} />
+      <span>{celular ? nomeCurto(nome) : nome}</span>
+    </div>
+  );
 
   return (
     <div className="confronto">
-      <span className={`time casa${classe("placarCasa", "placarFora")}`}>{nome(jogo.timeCasa)}</span>
-      <Camisa time={jogo.timeCasa} cores={cores} />
+      {time(jogo.timeCasa, "casa", "placarCasa", "placarFora")}
       <div className="meio">{children}</div>
-      <Camisa time={jogo.timeFora} cores={cores} />
-      <span className={`time${classe("placarFora", "placarCasa")}`}>{nome(jogo.timeFora)}</span>
+      {time(jogo.timeFora, "fora", "placarFora", "placarCasa")}
     </div>
   );
 }

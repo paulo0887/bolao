@@ -20,6 +20,9 @@ export function useJogosVisiveis(jogos, agora) {
     liga,
     setLiga,
     grupos: [...frente.slice(0, futuros), ...semData, ...tras.slice(0, passados)],
+    proximos: [...frente.slice(0, futuros), ...semData],
+    anteriores: tras.slice(0, passados), // do mais recente para o mais antigo
+    totalProximos: [...frente, ...semData].reduce((total, g) => total + g.jogos.length, 0),
     verFuturos: frente.length > futuros ? () => setFuturos(futuros + DIAS) : null,
     verPassados: tras.length > passados ? () => setPassados(passados + DIAS) : null,
   }

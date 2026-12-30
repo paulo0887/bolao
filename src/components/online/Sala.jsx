@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { apagarBolao, gravarJogos, gravarPalpites, sairDoBolao } from "../../online/banco";
-import { chaveDe, prepararPalpites } from "../../online/conversao";
+import { flushSync } from "react-dom";
+import { apagarBolao, gravarJogos, sairDoBolao } from "../../online/banco";
+import { chaveDe, faltandoPalpite, ligaDe } from "../../online/conversao";
 import { useBolao } from "../../online/useBolao";
-import { irPara } from "../../online/useRota";
+import { irPara, linkDoBolao } from "../../online/useRota";
+import { useSalvador } from "../../online/useSalvador";
 import * as regras from "../../regras";
+import { descreverPerdido, placarVazio } from "../../salvador";
 import { definirLigas } from "../../sincronizar";
 import { useAgora } from "../../useAgora";
 import { useCelular } from "../../useCelular";
-import { useEditorPalpites } from "../../useEditorPalpites";
 import { useSincronia } from "../../useSincronia";
+import { useTitulo } from "../../useTitulo";
 import Classificacao from "../Classificacao";
-import Confirmacao from "../Confirmacao";
+import ComoFunciona from "../ComoFunciona";
 import FormLigas from "../FormLigas";
 import FormPartida from "../FormPartida";
 import FormResultado from "../FormResultado";
@@ -18,6 +21,8 @@ import { IconeClassificacao, IconeJogos } from "../icones";
 import Janela from "../Janela";
 import ListaDias from "../ListaDias";
 import Mensagem from "../Mensagem";
+import Menu from "../Menu";
+import AvisosDePalpites from "./AvisosDePalpites";
 import LinhaOnline from "./LinhaOnline";
 import Turma from "./Turma";
 
@@ -25,7 +30,6 @@ const ABAS = [
   { id: "jogos", label: "Jogos", Icone: IconeJogos },
   { id: "classificacao", label: "Classificação", Icone: IconeClassificacao },
 ];
-const EU = "eu";
 
 export default function Sala({ id, conta }) {
   const agora = useAgora();
@@ -78,9 +82,11 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
   const dono = bolao.dono === uid;
   const celular = useCelular();
   const [aba, setAba] = useState("jogos");
-  const [janela, setJanela] = useState(null); // { tipo: 'turma' | 'ligas' | 'partida' | 'resultado', jogoId }
+  const [janela, setJanela] = useState(null); // { tipo: 'turma' | 'ligas' | 'regras' | 'partida' | 'resultado', jogoId }
   const [aviso, setAviso] = useState(avisoInicial);
-  const [salvo, setSalvo] = useState(false);
+  const [visita, setVisita] = useState(0); // muda para reabrir a lista sem filtros
+  const { rascunhos, situacoes, salvador } = useSalvador(id, uid);
+  useTitulo(bolao.nome);
 
   // Sempre a última versão, para a busca de jogos, que demora a responder.
   const atual = useRef(null);
@@ -126,32 +132,70 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
     if (!erro) sincronizar(true);
   };
 
-  const abertos = dados.jogos.filter((j) => !regras.palpiteFechado(j, agora));
-  const linha = (jogo) => ({ id: jogo.id, participante: EU, jogoId: jogo.id });
-  const editor = useEditorPalpites({
-    linhas: abertos.map(linha),
-    palpites: abertos.filter((j) => meus[chaveDe(j)]).map((j) => ({ ...linha(j), ...meus[chaveDe(j)] })),
-    onSalvar: async (linhas) => {
-      const { gravar: lista, erro } = prepararPalpites(linhas, dados.jogos, new Date());
-      return erro ?? gravarPalpites(id, uid, lista);
-    },
-    onPronto: () => setSalvo(true),
-  });
+  const faltam = faltandoPalpite(dados.jogos, meus, agora);
+  const temAberto = dados.jogos.some((j) => !regras.palpiteFechado(j, agora));
 
+  const mudar = (j, placar) => {
+    const chave = chaveDe(j);
+    if (placarVazio(placar) && !meus[chave]) salvador.descartar(chave);
+    else salvador.mudar(chave, { liga: ligaDe(j), nome: `${j.timeCasa} × ${j.timeFora}`, ...placar });
+  };
+
+  // Rascunhos de jogos que já fecharam: conta o que se perdeu e joga fora o que não faz diferença.
+  const porChave = new Map(dados.jogos.map((j) => [chaveDe(j), j]));
+  const fechados = Object.entries(rascunhos)
+    .filter(([chave]) => {
+      const j = porChave.get(chave);
+      return situacoes[chave]?.tipo !== "salvando" && (!j || regras.palpiteFechado(j, agora));
+    })
+    .map(([chave, rascunho]) => {
+      const j = porChave.get(chave);
+      const valendo = j ? dados.palpites.find((p) => p.jogoId === j.id && p.uid === uid) : meus[chave];
+      return { chave, texto: descreverPerdido(rascunho, valendo, situacoes[chave]?.tipo === "erro") };
+    });
+  const perdidos = fechados.filter((f) => f.texto);
+  const falhas = Object.entries(situacoes)
+    .filter(([chave, s]) => s.tipo === "erro" && rascunhos[chave] && !fechados.some((f) => f.chave === chave))
+    .map(([chave, s]) => ({ nome: rascunhos[chave].nome, erro: s.erro }));
+  const salvos = Object.keys(situacoes).filter((c) => situacoes[c].tipo === "salvo" && porChave.has(c)).map((c) => porChave.get(c));
+
+  const semEfeito = fechados.filter((f) => !f.texto).map((f) => f.chave).join();
   useEffect(() => {
-    if (!salvo) return;
-    const some = setTimeout(() => setSalvo(false), 6000);
-    return () => clearTimeout(some);
-  }, [salvo]);
+    if (semEfeito) semEfeito.split(",").forEach(salvador.descartar);
+  }, [semEfeito, salvador]);
+
+  // O teclado do celular só abre se o foco mudar durante o toque; por isso o flushSync.
+  const irParaJogo = (j) => {
+    const achar = () => document.getElementById(`jogo-${chaveDe(j)}`);
+    if (!achar()) flushSync(() => setVisita(visita + 1));
+    const linha = achar();
+    linha?.scrollIntoView({ block: "center" });
+    [...(linha?.querySelectorAll(".gol") ?? [])].find((c) => c.value === "")?.focus({ preventScroll: true });
+  };
 
   const abrir = (tipo, jogoId) => setJanela({ tipo, jogoId });
   const fechar = () => setJanela(null);
   const jogo = dados.jogos.find((j) => j.id === janela?.jogoId);
-  const nomes = new Map(participantes.map((p) => [p.uid, p.nome]));
   const acoesDono = dono ? { abrir, desfazer, excluir: aplicar(regras.removerJogo) } : null;
   const tituloTurma = dono ? "Turma e opções" : "Turma";
   const abaAtiva = celular ? aba : "jogos";
   const classificacao = <Classificacao ranking={regras.montarRanking({ ...dados, participantes })} uid={uid} />;
+
+  const acoes = [
+    { texto: tituloTurma, acao: () => abrir("turma") },
+    dono && { texto: "Escolher ligas", acao: () => abrir("ligas") },
+    { texto: "Como funciona", acao: () => abrir("regras") },
+  ].filter(Boolean);
+  const avisarDono = !dono && (
+    <a
+      className="botao-contorno"
+      href={`https://wa.me/?text=${encodeURIComponent(`Abra o bolão “${bolao.nome}” para trazer os próximos jogos: ${linkDoBolao(id)}`)}`}
+      target="_blank"
+      rel="noreferrer"
+    >
+      Avisar quem criou
+    </a>
+  );
 
   return (
     <>
@@ -159,11 +203,12 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
         <main>
           <div className="sala-topo">
             <a className="voltar" href="#/">Meus bolões</a>
-            <h2>{bolao.nome}</h2>
-            <div className="sala-acoes">
-              {dono && <button type="button" className="botao-contorno" onClick={() => abrir("ligas")}>Escolher ligas</button>}
-              <button type="button" className="botao-contorno" onClick={() => abrir("turma")}>{tituloTurma}</button>
-            </div>
+            <h1>{bolao.nome}</h1>
+            {celular ? <Menu rotulo="Opções do bolão" opcoes={acoes} /> : (
+              <div className="sala-acoes">
+                {acoes.map((a) => <button key={a.texto} type="button" className="botao-contorno" onClick={a.acao}>{a.texto}</button>)}
+              </div>
+            )}
           </div>
 
           {participantes.length === 1 && (
@@ -185,10 +230,29 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
             <div className="convite">
               <h2>{buscando ? "Buscando os jogos…" : "Ainda não há jogos"}</h2>
               <p>{dono ? "Se as ligas escolhidas não tiverem próximos jogos, escolha outras." : "Os jogos aparecem quando quem criou o bolão abrir a página."}</p>
+              {dono ? <button type="button" className="botao-contorno" onClick={() => abrir("ligas")}>Escolher ligas</button> : avisarDono}
             </div>
           ) : (
-            <form onSubmit={editor.enviar} noValidate>
-              <ListaDias jogos={dados.jogos} agora={agora}>
+            <>
+              {faltam.length > 0 && (
+                <div className="faltam">
+                  <p><strong>{faltam.length === 1 ? "Falta 1 palpite" : `Faltam ${faltam.length} palpites`}</strong> para as próximas 24 horas</p>
+                  <button type="button" className="botao" onClick={() => irParaJogo(faltam[0])}>Palpitar</button>
+                </div>
+              )}
+              {temAberto && Object.keys(meus).length === 0 && (
+                <p className="primeira-vez">
+                  Placar exato vale 3 pontos; só o vencedor ou o empate, 1.{" "}
+                  <button type="button" onClick={() => abrir("regras")}>Como funciona</button>
+                </p>
+              )}
+              {!temAberto && !buscando && (
+                <div className="faltam">
+                  <p>{dono ? "Nenhum jogo aberto para palpites. Escolha outras ligas para trazer mais." : "Nenhum jogo aberto. Os próximos chegam quando quem criou o bolão abrir a página."}</p>
+                  {dono ? <button type="button" className="botao-contorno" onClick={() => abrir("ligas")}>Escolher ligas</button> : avisarDono}
+                </div>
+              )}
+              <ListaDias key={visita} jogos={dados.jogos} agora={agora}>
                 {(j) => (
                   <LinhaOnline
                     key={j.id}
@@ -197,27 +261,23 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
                     agora={agora}
                     dados={dados}
                     uid={uid}
-                    nomes={nomes}
+                    participantes={participantes}
                     quemPalpitou={dados.quemPalpitou[chaveDe(j)] ?? []}
-                    valor={editor.valor(linha(j))}
-                    onMudar={(v) => {
-                      setSalvo(false);
-                      editor.mudar(linha(j), v);
-                    }}
+                    meu={meus[chaveDe(j)]}
+                    rascunho={rascunhos[chaveDe(j)]}
+                    situacao={situacoes[chaveDe(j)]}
+                    onMudar={(placar) => mudar(j, placar)}
+                    onRemover={() => salvador.remover(chaveDe(j), rascunhos[chaveDe(j)])}
                     dono={acoesDono}
                   />
                 )}
               </ListaDias>
-              {(editor.mudou || editor.erro || salvo) && (
-                <div className="salvar">
-                  {editor.erro && <Mensagem tipo="error">{editor.erro}</Mensagem>}
-                  {editor.confirmacao ? <Confirmacao {...editor.confirmacao} /> : editor.mudou ? (
-                    <button className="botao" disabled={editor.salvando}>{editor.salvando ? "Salvando…" : "Salvar palpites"}</button>
-                  ) : salvo && <Mensagem tipo="success">Palpites salvos. A turma só vê os placares quando cada jogo começar.</Mensagem>}
-                </div>
-              )}
-            </form>
+            </>
           )}
+          <p className="so-leitor" role="status">
+            {salvos.length > 0 && `Salvo: ${salvos.map((j) => `${j.timeCasa} × ${j.timeFora}`).join(", ")}`}
+          </p>
+          <AvisosDePalpites perdidos={perdidos} falhas={falhas} onEntendi={salvador.descartar} onTentar={salvador.retomar} />
         </main>
         {!celular && <aside>{classificacao}</aside>}
       </div>
@@ -236,6 +296,9 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
         <Janela key="turma" titulo={tituloTurma} onFechar={fechar}>
           <Turma id={id} bolao={bolao} participantes={participantes} uid={uid} onSair={onSair} onApagar={onApagar} />
         </Janela>
+      )}
+      {janela?.tipo === "regras" && (
+        <Janela key="regras" titulo="Como funciona" onFechar={fechar}><ComoFunciona online /></Janela>
       )}
       {janela?.tipo === "ligas" && (
         <Janela key="ligas" titulo="Ligas do bolão" onFechar={fechar}>

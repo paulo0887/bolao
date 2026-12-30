@@ -110,3 +110,14 @@ export function camisaDoTime(nome, cores) {
   const { base, detalhe, padrao } = corDoTime(nome, cores)
   return { base, faixas: PADROES[padrao](detalhe) }
 }
+
+// Só para telas estreitas. Fora desta lista, o nome já cabe ou quebra entre as palavras.
+const CURTOS = new Map(Object.entries({
+  'AFC Bournemouth': 'Bournemouth', 'Atlético de Madrid': 'Atl. Madrid', 'Bayer Leverkusen': 'Leverkusen', 'Borussia Dortmund': 'Dortmund',
+  'Borussia Mönchengladbach': 'Gladbach', 'Brighton & Hove Albion': 'Brighton', 'Eintracht Frankfurt': 'Frankfurt',
+  'Internazionale': 'Inter', 'Leeds United': 'Leeds', 'Manchester City': 'Man. City', 'Manchester United': 'Man. United',
+  'Newcastle United': 'Newcastle', 'Nottingham Forest': 'N. Forest', 'Paris Saint-Germain': 'PSG', 'Red Bull Bragantino': 'Bragantino',
+  'Tottenham Hotspur': 'Tottenham', 'West Ham United': 'West Ham', 'Wolverhampton Wanderers': 'Wolves',
+}).map(([nome, curto]) => [normalizar(nome), curto]))
+
+export const nomeCurto = (nome) => CURTOS.get(normalizar(nome)) ?? nome

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { IconeOpcoes } from "./icones";
 
-// opcoes: [{ texto, acao, perigo }]
-export default function Menu({ rotulo, opcoes }) {
+// opcoes: [{ texto, acao, perigo }]. `titulo` (opcional) aparece no alto da lista.
+export default function Menu({ rotulo, opcoes, titulo, icone = <IconeOpcoes /> }) {
   const [aberto, setAberto] = useState(false);
   const caixa = useRef(null);
   const botao = useRef(null);
@@ -43,10 +44,11 @@ export default function Menu({ rotulo, opcoes }) {
         aria-expanded={aberto}
         onClick={() => setAberto(!aberto)}
       >
-        ⋮
+        {icone}
       </button>
       {aberto && (
         <ul className="menu-lista">
+          {titulo && <li className="menu-titulo">{titulo}</li>}
           {opcoes.map(({ texto, acao, perigo }) => (
             <li key={texto}>
               <button type="button" className={perigo ? "perigo" : ""} onClick={() => escolher(acao)}>{texto}</button>

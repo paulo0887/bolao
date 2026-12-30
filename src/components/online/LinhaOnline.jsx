@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import CampoPlacar from "../CampoPlacar";
 import Confirmacao from "../Confirmacao";
 import Confronto from "../Confronto";
@@ -7,18 +7,35 @@ import ItemAnimado from "../ItemAnimado";
 import Menu from "../Menu";
 import Palpites from "../Palpites";
 import PlacarAoVivo from "../PlacarAoVivo";
+import QuemPalpitou from "./QuemPalpitou";
 import { horaDe } from "../../datas";
+import { chaveDe } from "../../online/conversao";
 import { palpiteFechado } from "../../regras";
+import { placarVazio } from "../../salvador";
 import { descreverJogo, faltaPlacar } from "../../situacao";
 
-// `dono` traz as ações de quem criou o bolão; para os outros é null.
-export default function LinhaOnline({ jogo, aoVivo, agora, dados, uid, quemPalpitou, nomes, valor, onMudar, dono }) {
+const VAZIO = { placarCasa: "", placarFora: "" };
+const ANDAMENTO = { salvando: "Salvando…", salvo: "Salvo", erro: "Não salvou" };
+
+// `meu` é o palpite que o servidor tem; `rascunho`, o que ainda não chegou lá. `dono` traz as ações de quem
+// criou o bolão; para os outros é null.
+export default function LinhaOnline({
+  jogo, aoVivo, agora, dados, uid, participantes, quemPalpitou, meu, rascunho, situacao, onMudar, onRemover, dono,
+}) {
   const [excluir, setExcluir] = useState(false);
+  const [escrevendo, setEscrevendo] = useState(false);
+  const idAviso = useId();
   const fechado = palpiteFechado(jogo, agora);
   const encerrado = Boolean(jogo.resultado);
   const legenda = encerrado ? "Encerrado" : descreverJogo(jogo, agora);
   const hora = horaDe(jogo);
   const seguida = dados.ligas.includes(jogo.liga);
+
+  // Só avisa que falta um número depois que a pessoa sai dos campos.
+  const parado = rascunho && !escrevendo && !rascunho.remover;
+  const vazio = parado && placarVazio(rascunho);
+  const incompleto = parado && !vazio && (rascunho.placarCasa === "" || rascunho.placarFora === "");
+  const vale = meu && `Por enquanto vale o ${meu.placarCasa} × ${meu.placarFora}.`;
 
   const opcoes = dono && [
     !encerrado && (!jogo.liga || fechado) && { texto: "Lançar resultado", acao: () => dono.abrir("resultado", jogo.id) },
@@ -31,7 +48,7 @@ export default function LinhaOnline({ jogo, aoVivo, agora, dados, uid, quemPalpi
   ].filter(Boolean);
 
   return (
-    <ItemAnimado className="jogo">
+    <ItemAnimado className="jogo" id={`jogo-${chaveDe(jogo)}`}>
       <Confronto jogo={jogo} cores={dados.cores}>
         {fechado && !encerrado && aoVivo ? <PlacarAoVivo placar={aoVivo} /> : fechado ? (
           <>
@@ -41,13 +58,30 @@ export default function LinhaOnline({ jogo, aoVivo, agora, dados, uid, quemPalpi
             {legenda && <small>{legenda}</small>}
           </>
         ) : (
-          <>
-            <CampoPlacar jogo={jogo} valor={valor} onMudar={onMudar} />
-            <small>{legenda ?? hora}</small>
+          <div
+            onFocus={() => setEscrevendo(true)}
+            onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setEscrevendo(false); }}
+          >
+            <CampoPlacar
+              jogo={jogo}
+              valor={rascunho ?? (meu ? { placarCasa: String(meu.placarCasa), placarFora: String(meu.placarFora) } : VAZIO)}
+              onMudar={onMudar}
+              salvo={Boolean(meu) && !rascunho}
+              incompleto={incompleto}
+              descricao={incompleto || vazio ? idAviso : undefined}
+            />
+            {situacao ? <small className={situacao.tipo}>{ANDAMENTO[situacao.tipo]}</small> : <small>{legenda ?? hora}</small>}
             <Contador jogo={jogo} />
-          </>
+          </div>
         )}
       </Confronto>
+
+      {!fechado && (incompleto || (vazio && meu)) && (
+        <p id={idAviso} className="aviso-palpite">
+          {incompleto ? "Falta um dos placares." : "Você apagou os placares."} {vale}
+          {vazio && <button type="button" className="botao-contorno" onClick={onRemover}>Remover palpite</button>}
+        </p>
+      )}
 
       {fechado ? (
         <Palpites jogo={jogo} palpites={dados.palpites} uid={uid}>
@@ -55,13 +89,7 @@ export default function LinhaOnline({ jogo, aoVivo, agora, dados, uid, quemPalpi
             <li><button type="button" className="botao-contorno" onClick={() => dono.abrir("resultado", jogo.id)}>Lançar resultado</button></li>
           )}
         </Palpites>
-      ) : (
-        <ul className="palpites" aria-label="Quem já palpitou">
-          {quemPalpitou.filter((p) => p !== uid).map((p) => (
-            <li key={p} className="palpite">{nomes.get(p)} <span>já palpitou</span></li>
-          ))}
-        </ul>
-      )}
+      ) : <QuemPalpitou uids={quemPalpitou} participantes={participantes} />}
 
       {opcoes?.length > 0 && <Menu rotulo={`Opções de ${jogo.timeCasa} × ${jogo.timeFora}`} opcoes={opcoes} />}
       {excluir && (

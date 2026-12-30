@@ -1,7 +1,7 @@
 // Traduz entre o formato do banco e o formato que o resto do site usa. Sem Firebase aqui, para testar.
-import { dataValida } from '../datas.js'
+import { dataValida, ordenarPorData } from '../datas.js'
 import { paraHoraLocal } from '../fonte.js'
-import { gols, palpiteFechado } from '../regras.js'
+import { palpiteFechado } from '../regras.js'
 
 export const OUTROS = 'outros' // jogos cadastrados à mão
 const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // sem 0, O, 1, I e L, que confundem
@@ -118,20 +118,10 @@ export function montarDados({ bolao, ligas, participantes, marcas, meus, revelad
   }
 }
 
-// linhas do formulário → { gravar: [{ liga, chave, placar | null }] } ou { erro }
-export function prepararPalpites(linhas, jogos, agora) {
-  const gravar = []
-  for (const linha of linhas) {
-    const jogo = jogos.find((j) => j.id === linha.jogoId)
-    if (!jogo) return { erro: 'Uma das partidas não existe mais.' }
-    const nome = `${jogo.timeCasa} × ${jogo.timeFora}`
-    if (palpiteFechado(jogo, agora)) return { erro: `${nome} já começou e não aceita mais palpites.` }
-    const vazios = [linha.placarCasa, linha.placarFora].filter((v) => String(v).trim() === '').length
-    const placar = { placarCasa: gols(linha.placarCasa), placarFora: gols(linha.placarFora) }
-    if (vazios < 2 && (placar.placarCasa === null || placar.placarFora === null)) {
-      return { erro: `Confira ${nome}. Preencha os dois placares com números de 0 a 99.` }
-    }
-    gravar.push({ liga: ligaDe(jogo), chave: chaveDe(jogo), placar: vazios === 2 ? null : placar })
-  }
-  return { gravar }
-}
+const DIA = 86400000
+
+// Jogos das próximas 24 horas que ainda aceitam palpite e não têm o meu, do mais cedo para o mais tarde.
+export const faltandoPalpite = (jogos, meus, agora) =>
+  ordenarPorData(jogos).filter(
+    (j) => j.data && !palpiteFechado(j, agora) && !meus[chaveDe(j)] && new Date(j.data) - agora < DIA && j.situacao !== 'adiado'
+  )

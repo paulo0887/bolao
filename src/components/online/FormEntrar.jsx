@@ -3,6 +3,7 @@ import { abrirCodigo, entrarNoBolao } from "../../online/banco";
 import { lerCodigo } from "../../online/conversao";
 import { irPara } from "../../online/useRota";
 import Mensagem from "../Mensagem";
+import { useTitulo } from "../../useTitulo";
 
 // Primeiro o código, depois o nome, já sabendo em que bolão se está entrando.
 export default function FormEntrar({ conta, codigo }) {
@@ -11,6 +12,7 @@ export default function FormEntrar({ conta, codigo }) {
   const [convite, setConvite] = useState(null);
   const [erro, setErro] = useState(null);
   const [ocupado, setOcupado] = useState(false);
+  useTitulo(convite ? `Entrar em ${convite.nome}` : "Entrar com código");
 
   const procurar = async (valor) => {
     const lido = lerCodigo(valor);
@@ -50,7 +52,7 @@ export default function FormEntrar({ conta, codigo }) {
   return (
     <main className="estreito">
       <a className="voltar" href="#/">Meus bolões</a>
-      <h2>{convite ? `Entrar em ${convite.nome}` : "Entrar com código"}</h2>
+      <h1>{convite ? `Entrar em ${convite.nome}` : "Entrar com código"}</h1>
       <form onSubmit={enviar} noValidate>
         {convite ? (
           <>

@@ -224,7 +224,7 @@ export function gravarPalpites(bolao, uid, lista) {
     marcar(arrayUnion, com)
     marcar(arrayRemove, sem)
     return lote.commit()
-  }, 'Algum desses jogos acabou de começar. Confira a lista e salve de novo.')
+  }, 'Este jogo já fechou e não aceita mais palpites.')
 }
 
 export const mudarNome = (bolao, uid, nome) => tentar(() => setDoc(refPessoa(bolao, uid), { nome }, { merge: true }))

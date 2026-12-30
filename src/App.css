@@ -32,14 +32,20 @@ button { cursor: pointer; }
   outline-offset: 2px;
 }
 
-h1, h2, h3, .time, .placar, .hora, .nome, .posicao, .pontos b, .gol {
+h1, h2, h3, .marca strong, .time, .placar, .hora, .nome, .posicao, .pontos b, .gol {
   font-family: var(--destaque);
 }
 
-h1 { font-size: 30px; font-weight: 700; }
+.marca h1, .marca strong { font-size: 30px; font-weight: 700; line-height: 1.4; }
+h1,
 h2 { font-size: 24px; font-weight: 700; line-height: 1.2; }
 h3 { font-size: 20px; font-weight: 700; }
 small { font-size: 14px; color: var(--apagado); }
+
+::selection { color: var(--tinta); background: var(--cartao); }
+
+/* Só para leitores de tela. */
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* CABEÇALHO */
 header {
@@ -74,14 +80,16 @@ nav button {
 nav button:hover,
 nav [aria-current] { color: var(--cal); }
 
-nav svg {
-  display: none;
+.desenho {
+  display: block;
   width: 24px;
   height: 24px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
 }
+
+nav svg { display: none; }
 
 nav button::after {
   content: "";
@@ -136,10 +144,10 @@ nav [aria-current]::after { transform: none; }
 .btn-sm-danger { color: var(--vermelho); border-color: var(--vermelho); }
 
 .icone {
+  display: grid;
+  place-content: center;
   width: 44px;
   height: 44px;
-  font-size: 24px;
-  line-height: 1;
   color: var(--apagado);
 }
 
@@ -182,10 +190,11 @@ nav [aria-current]::after { transform: none; }
   background: var(--gramado);
   border: 1px solid var(--apagado);
   border-radius: 4px;
-  appearance: textfield;
 }
 
-.gol::-webkit-inner-spin-button { display: none; }
+/* Palpite no servidor: placa de placar acesa. Vazio ou por salvar: só o contorno. */
+.gol-salvo { color: var(--gramado); background: var(--cal); border-color: var(--cal); }
+.gol[aria-invalid] { border: 2px solid var(--vermelho); }
 
 .alert {
   padding: 12px 16px;
@@ -194,7 +203,7 @@ nav [aria-current]::after { transform: none; }
 }
 
 main > .alert { margin-bottom: 16px; }
-.alert-success { color: var(--cal); box-shadow: inset 4px 0 var(--cartao); background: var(--faixa2); }
+.alert-success { color: var(--cal); background: var(--risco); }
 .alert-error { color: #ffe3de; background: #7a2015; }
 
 .confirmacao {
@@ -213,12 +222,14 @@ main > .alert { margin-bottom: 16px; }
 .acoes { display: flex; gap: 8px; }
 
 /* SELETOR DE DIAS */
+.faixas { margin-bottom: 24px; }
+
 .dias {
   display: flex;
   gap: 4px;
-  margin-bottom: 24px;
   overflow-x: auto;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--risco) transparent;
 }
 
 .dias button {
@@ -237,10 +248,10 @@ main > .alert { margin-bottom: 16px; }
 .dias [aria-pressed='true'] { color: var(--cal); border-color: var(--cartao); }
 
 /* BOLÕES ONLINE */
-.perfil { margin-left: auto; display: flex; align-items: center; gap: 12px; font-weight: 600; }
+.perfil { margin-left: auto; display: flex; align-items: center; gap: 4px; font-weight: 600; }
 
 .estreito { max-width: 640px; margin: 0 auto; padding: 32px 16px 48px; }
-.estreito > h2 { margin-bottom: 16px; }
+.estreito > h1 { margin-bottom: 16px; }
 .estreito > form { display: grid; gap: 16px; }
 .estreito > .rodape-janela { margin-bottom: 24px; }
 
@@ -249,7 +260,7 @@ a.botao-contorno { display: inline-flex; align-items: center; }
 button:disabled { opacity: 0.7; cursor: progress; }
 
 .capa { display: grid; justify-items: start; gap: 16px; padding-top: 56px; }
-.capa h2 { font-size: clamp(38px, 6vw, 44px); line-height: 1.05; }
+.capa h1 { font-size: clamp(38px, 6vw, 44px); line-height: 1.05; }
 .capa p { max-width: 44ch; color: var(--apagado); }
 
 .google {
@@ -286,13 +297,14 @@ button:disabled { opacity: 0.7; cursor: progress; }
 
 li:nth-child(even) > .bolao,
 .bolao:nth-child(even) { background: var(--faixa2); }
-a.bolao:hover { box-shadow: inset 4px 0 var(--cartao); }
+a.bolao:hover { background: var(--risco); }
 .bolao strong { font: 600 20px/1.2 var(--destaque); overflow-wrap: anywhere; }
 .bolao b { font: 700 24px/1.2 var(--destaque); text-align: right; }
-.bolao .aviso { color: var(--cartao); }
+.bolao .aviso { font-weight: 600; color: var(--cal); }
 
 .cartao-codigo { padding: 16px 24px; color: var(--tinta); background: var(--cartao); border-radius: 4px; }
 main > .cartao-codigo { margin-bottom: 24px; }
+.turma .cartao-codigo { color: var(--cal); background: var(--gramado); }
 .cartao-codigo output { display: block; font: 700 44px/1.1 var(--destaque); letter-spacing: 0.04em; user-select: all; }
 .botao-escuro { min-height: 44px; margin-top: 12px; padding: 0 20px; font-weight: 600; color: var(--cal); background: var(--gramado); border-radius: 4px; }
 .botao-escuro:hover { background: var(--faixa2); }
@@ -300,9 +312,35 @@ main > .cartao-codigo { margin-bottom: 24px; }
 
 .sala-topo { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 16px; }
 .sala-topo .voltar { flex-basis: 100%; }
-.sala-topo h2 { flex: 1; min-width: 160px; overflow-wrap: anywhere; }
+.sala-topo h1 { flex: 1; min-width: 160px; overflow-wrap: anywhere; }
 .sala-acoes { display: flex; gap: 8px; }
 .sala-acoes .botao-contorno { min-height: 40px; }
+
+/* O que falta palpitar, com a ação principal da sala. */
+.faltam {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  background: var(--faixa);
+  border-radius: 4px;
+}
+
+.faltam .botao,
+.faltam .botao-contorno { flex: none; min-height: 44px; }
+
+.primeira-vez { margin-bottom: 16px; font-size: 15px; color: var(--apagado); }
+.primeira-vez button { min-height: 32px; font-weight: 600; color: var(--cal); text-decoration: underline; text-underline-offset: 3px; }
+
+.regras { display: grid; gap: 24px; }
+.regras section { display: grid; gap: 8px; }
+.regras p { max-width: 60ch; color: var(--apagado); }
+.regras .legenda { margin: 0; padding: 0; }
+
+.exemplo { justify-self: stretch; margin-top: 24px; }
+.exemplo figcaption { margin-bottom: 8px; text-wrap: balance; font-size: 15px; color: var(--apagado); }
 
 .turma { display: grid; gap: 16px; }
 .turma .btn-sm { justify-self: start; }
@@ -312,10 +350,9 @@ main > .cartao-codigo { margin-bottom: 24px; }
 /* LIGAS */
 .filtro {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 12px;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
 .filtro button {
@@ -360,6 +397,7 @@ main > .cartao-codigo { margin-bottom: 24px; }
 .ver-mais { margin-bottom: 24px; }
 
 .alert .btn-sm { display: block; margin-top: 8px; }
+.alert + .alert { margin-top: 8px; }
 
 /* JOGOS */
 .grupo { margin-bottom: 32px; }
@@ -395,7 +433,8 @@ main > .cartao-codigo { margin-bottom: 24px; }
   font-size: 20px;
   font-weight: 600;
   line-height: 1.1;
-  overflow-wrap: anywhere;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .casa { text-align: right; }
@@ -407,7 +446,9 @@ main > .cartao-codigo { margin-bottom: 24px; }
 .meio { text-align: center; }
 .meio small { display: block; margin-top: 4px; }
 .meio .contador { margin-top: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.contador.perto { color: var(--cartao); }
+.contador.perto { font-weight: 600; color: var(--cal); }
+.meio .salvo { font-weight: 600; color: var(--cal); }
+.meio .erro { font-weight: 600; color: var(--vermelho); }
 .placar { display: block; font-size: 30px; font-weight: 700; line-height: 1; white-space: nowrap; }
 .hora { font-size: 24px; font-weight: 600; line-height: 1; }
 
@@ -436,13 +477,34 @@ main > .cartao-codigo { margin-bottom: 24px; }
 .palpite.exato { background: var(--cartao); }
 .palpite.certo { color: var(--cal); box-shadow: inset 0 0 0 1px var(--cartao); }
 
-/* MENU DO JOGO */
-.menu { position: absolute; top: 8px; right: 0; }
+.palpite.meu { background: var(--risco); }
+.palpite.meu:not(.exato) { color: var(--cal); }
+.palpite.meu.exato { background: var(--cartao); }
+
+.quem-palpitou { margin-top: 4px; text-align: center; font-size: 15px; color: var(--apagado); }
+.quem-palpitou button { min-height: 32px; padding: 0 12px; font-size: 15px; text-decoration: underline; text-decoration-color: var(--apagado); text-underline-offset: 3px; }
+.quem-palpitou button:hover { color: var(--cal); }
+
+.aviso-palpite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  margin-top: 8px;
+  font-size: 15px;
+  text-align: center;
+}
+
+/* MENU */
+.menu { position: relative; }
+.jogo > .menu { position: absolute; top: 8px; right: 0; }
 
 .menu-lista {
   position: absolute;
   top: 44px;
   right: 8px;
+  z-index: 3;
   min-width: 200px;
   padding: 4px 0;
   background: var(--cal);
@@ -460,6 +522,7 @@ main > .cartao-codigo { margin-bottom: 24px; }
 
 .menu-lista button:hover,
 .menu-lista button:focus-visible { background: #dbe6dc; outline-offset: -2px; outline-color: var(--gramado); }
+.menu-titulo { padding: 8px 16px; font-weight: 600; color: var(--gramado); border-bottom: 1px solid #c3d2c6; }
 .menu-lista .perigo { color: #a3200f; }
 
 /* PALPITAR */
@@ -475,7 +538,7 @@ main > .cartao-codigo { margin-bottom: 24px; }
   bottom: 0;
   z-index: 1;
   display: grid;
-  justify-items: start;
+  justify-items: stretch;
   gap: 8px;
   padding: 12px 0;
   background: var(--gramado);
@@ -532,6 +595,8 @@ main > .cartao-codigo { margin-bottom: 24px; }
 }
 
 .lider .posicao { color: inherit; }
+.empatado .posicao,
+.empatado .pontos b { color: var(--cartao); }
 .lider .nome { font-size: 24px; font-weight: 700; }
 .lider .pontos b { font-size: 44px; line-height: 1; }
 
@@ -613,6 +678,10 @@ main > .cartao-codigo { margin-bottom: 24px; }
   }
 }
 
+@media (min-width: 801px) {
+  aside { position: sticky; top: 24px; align-self: start; max-height: calc(100dvh - 48px); overflow-y: auto; }
+}
+
 /* CELULAR (mesma largura usada no App.jsx) */
 @media (max-width: 800px) {
   header { min-height: 60px; padding: 0 16px; }
@@ -641,30 +710,38 @@ main > .cartao-codigo { margin-bottom: 24px; }
   nav button::after { inset: -1px 0 auto; }
 
   .miolo { display: block; padding: 12px 0 96px; }
-  .dias { margin-bottom: 16px; }
-  .sala-topo { padding: 0 16px; }
-  .sala-acoes .botao-contorno { min-height: 44px; }
+  .faixas { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; padding-left: 12px; }
+  .faixas .dias { flex: 1; min-width: 0; scrollbar-width: none; }
+  .filtro-lista { flex: none; width: 136px; padding: 8px; font-size: 16px; text-overflow: ellipsis; }
+
+  /* Voltar, nome e opções em uma linha só. */
+  .sala-topo { flex-wrap: nowrap; gap: 0; margin-bottom: 8px; padding: 0 4px; }
+  .sala-topo .voltar { flex: none; justify-content: center; width: 40px; font-size: 0; }
+  .sala-topo .voltar::before { width: 11px; height: 11px; margin: 0; }
+  .faltam { margin: 0 12px 12px; }
+  .primeira-vez { padding: 0 16px; }
   main > .cartao-codigo { margin: 0 12px 16px; }
-  .perfil span { display: none; }
+  .perfil > span { display: none; }
   .grupo-topo,
   .liga h3,
-  .filtro,
   .nota,
   .ver-mais { padding: 0 16px; }
-  .filtro button { min-height: 44px; }
 
   /* Espaço no alto da linha para o botão de opções. */
-  .jogo { padding: 16px 12px; }
-  .menu { top: auto; bottom: 8px; }
-  .menu-lista { top: auto; bottom: 44px; }
+  .jogo { padding: 16px 8px; }
+  .jogo > .menu { top: auto; bottom: 8px; }
+  .jogo > .menu .menu-lista { top: auto; bottom: 44px; }
   .jogo .palpites { padding-right: 32px; justify-content: flex-start; min-height: 36px; }
   .botao-contorno { min-height: 44px; }
 
-  .confronto { grid-template-columns: 1fr 28px minmax(68px, auto) 28px 1fr; gap: 6px; }
+  .confronto { grid-template-columns: 1fr 28px minmax(68px, auto) 28px 1fr; gap: 4px; }
   .camisa { width: 28px; height: 28px; }
-  .time { font-size: clamp(14px, 4.25vw, 16px); }
+  .time { font-size: clamp(14px, 4.1vw, 16px); hyphens: auto; }
   .confronto .campo-placar { gap: 4px; }
-  .confronto .gol { width: 42px; }
+  .confronto .gol { width: 40px; }
+  .quem-palpitou button { min-height: 44px; }
+  .quem-palpitou { margin: 0 0 -12px; }
+  .quem-palpitou > div { padding-bottom: 12px; }
 
   .palpitar { padding: 8px 0 0; }
   .palpitar > h2,
@@ -677,7 +754,7 @@ main > .cartao-codigo { margin-bottom: 24px; }
   .palpitar form > div > .botao-contorno { margin-left: 16px; }
 
   .convite { margin: 0 12px; padding: 24px 16px; }
-  .classificacao { padding: 12px 12px 0; }
+  .classificacao { padding: 4px 12px 0; }
   .janela { padding: 12px 16px 16px; }
   .btn-sm { min-height: 44px; }
 }

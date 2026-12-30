@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef } from "react";
+import { IconeFechar } from "./icones";
 
 // Janela sobre a página. O <dialog> do navegador já cuida do foco e da tecla Esc.
 export default function Janela({ titulo, onFechar, children }) {
@@ -24,7 +25,7 @@ export default function Janela({ titulo, onFechar, children }) {
     >
       <div className="janela-topo">
         <h2 id={id}>{titulo}</h2>
-        <button type="button" className="icone" aria-label="Fechar" onClick={onFechar}>×</button>
+        <button type="button" className="icone" aria-label="Fechar" onClick={onFechar}><IconeFechar /></button>
       </div>
       {children}
     </dialog>

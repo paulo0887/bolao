@@ -1,7 +1,11 @@
 import * as motion from "motion/react-client";
+import { LegendaPontos } from "./ComoFunciona";
 import Forma from "./Forma";
 
 export default function Classificacao({ ranking, uid }) {
+  // O destaque grande é de um líder só; quem divide a ponta ganha um sinal mais discreto.
+  const naPonta = ranking.filter((p) => p.posicao === 1 && p.pontos > 0).length;
+
   return (
     <section className="classificacao">
       <h2>Classificação</h2>
@@ -11,13 +15,13 @@ export default function Classificacao({ ranking, uid }) {
       ) : (
         <ol>
           {ranking.map((pessoa) => {
-            const lider = pessoa.posicao === 1 && pessoa.pontos > 0;
+            const ponta = pessoa.posicao === 1 && pessoa.pontos > 0;
             return (
               <motion.li
                 key={pessoa.chave}
                 layout="position"
                 transition={{ type: "spring", stiffness: 350, damping: 32 }}
-                className={lider ? "lider" : ""}
+                className={ponta ? (naPonta === 1 ? "lider" : "empatado") : ""}
               >
                 <span className="posicao">{pessoa.posicao}</span>
                 <span className="nome">{pessoa.participante}{uid && pessoa.chave === uid && " (você)"}</span>
@@ -29,11 +33,7 @@ export default function Classificacao({ ranking, uid }) {
         </ol>
       )}
 
-      <ul className="legenda">
-        <li><span className="forma"><i className="exato" /></span>Placar exato, 3 pontos</li>
-        <li><span className="forma"><i className="certo" /></span>Vencedor ou empate, 1 ponto</li>
-        <li><span className="forma"><i className="errou" /></span>Errou, 0 ponto</li>
-      </ul>
+      <LegendaPontos />
     </section>
   );
 }

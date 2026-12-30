@@ -3,6 +3,7 @@ import { criarBolao } from "../../online/banco";
 import { irPara } from "../../online/useRota";
 import EscolhaLigas from "../EscolhaLigas";
 import Mensagem from "../Mensagem";
+import { useTitulo } from "../../useTitulo";
 
 export default function FormCriar({ conta }) {
   const [nome, setNome] = useState("");
@@ -10,6 +11,7 @@ export default function FormCriar({ conta }) {
   const [ligas, setLigas] = useState([]);
   const [erro, setErro] = useState(null);
   const [salvando, setSalvando] = useState(false);
+  useTitulo("Criar bolão");
 
   const enviar = async (e) => {
     e.preventDefault();
@@ -27,7 +29,7 @@ export default function FormCriar({ conta }) {
   return (
     <main className="estreito">
       <a className="voltar" href="#/">Meus bolões</a>
-      <h2>Criar bolão</h2>
+      <h1>Criar bolão</h1>
       <form onSubmit={enviar} noValidate>
         <label className="rotulo">
           Nome do bolão

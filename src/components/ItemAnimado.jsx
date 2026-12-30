@@ -1,9 +1,10 @@
 import * as motion from "motion/react-client";
 
 // Item de lista que entra e sai suavemente (usar dentro de <AnimatePresence>).
-export default function ItemAnimado({ className, children }) {
+export default function ItemAnimado({ className, id, children }) {
   return (
     <motion.li
+      id={id}
       className={className}
       initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}

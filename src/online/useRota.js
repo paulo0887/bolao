@@ -13,4 +13,5 @@ export function useRota() {
 }
 
 export const irPara = (caminho) => { window.location.hash = `#/${caminho}` }
+export const linkDoBolao = (id) => `${window.location.origin}${window.location.pathname}#/bolao/${id}`
 export const linkDoConvite = (codigo) => `${window.location.origin}${window.location.pathname}#/entrar/${codigo}`

@@ -1,17 +1,14 @@
 import { useEffect, useState } from "react";
 import { esquecerBolao, observarMeusBoloes } from "../../online/banco";
 import { useBolao } from "../../online/useBolao";
-import { chaveDe } from "../../online/conversao";
-import { montarRanking, palpiteFechado } from "../../regras";
+import { faltandoPalpite } from "../../online/conversao";
+import { montarRanking } from "../../regras";
 import { useAgora } from "../../useAgora";
-
-const DIA = 86400000;
+import { useTitulo } from "../../useTitulo";
 
 function resumir({ dados, participantes, meus }, uid, agora) {
   const eu = montarRanking({ ...dados, participantes }).find((p) => p.chave === uid);
-  const faltam = dados.jogos.filter(
-    (j) => j.data && !palpiteFechado(j, agora) && !meus[chaveDe(j)] && new Date(j.data) - agora < DIA && j.situacao !== "adiado"
-  ).length;
+  const faltam = faltandoPalpite(dados.jogos, meus, agora).length;
   return {
     posicao: eu?.pontos > 0 ? `${eu.posicao}º` : "–",
     pessoas: participantes.length === 1 ? "só você" : `de ${participantes.length} pessoas`,
@@ -66,12 +63,13 @@ export default function MeusBoloes({ conta }) {
   const [boloes, setBoloes] = useState(null);
   const [falhou, setFalhou] = useState(false);
   const agora = useAgora();
+  useTitulo("Meus bolões");
 
   useEffect(() => observarMeusBoloes(conta.uid, setBoloes, () => setFalhou(true)), [conta.uid]);
 
   return (
     <main className="estreito">
-      <h2>Meus bolões</h2>
+      <h1>Meus bolões</h1>
       <div className="rodape-janela">
         <a className="botao" href="#/criar">Criar bolão</a>
         <a className="botao-contorno" href="#/entrar">Entrar com código</a>

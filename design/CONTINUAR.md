@@ -18,6 +18,14 @@ O plano está em [PLANO-ONLINE.md](PLANO-ONLINE.md). O projeto do Firebase (`bol
 - Visto no Firebase real em 29/12/2026: os palpites se abriram quando o jogo começou, e o resultado e os pontos
   entraram sozinhos no fim.
 
+- Palpites salvos sozinhos (`src/salvador.js`), um jogo de cada vez, menos de um segundo depois do segundo número. O que
+  ainda não chegou ao Firebase fica guardado no aparelho e é enviado depois. Se o jogo começar antes, a sala avisa.
+- Aviso de quantos palpites faltam nas próximas 24 horas, "Como funciona" para todos e palpite próprio em primeiro lugar.
+
+## Falta
+- Os jogos novos só entram quando quem criou o bolão abre a página. Buscar sozinho exige um serviço fora do site
+  (Cloud Functions, no plano pago, ou uma tarefa agendada com chave de serviço). Por enquanto há "Avisar quem criou".
+
 ## Corrigido nesses testes
 - Quem estava com a página aberta quando o jogo começava não via os palpites dos outros. No simulador, a regra usa a
   hora em que a conexão ao vivo abriu; por isso `buscarPalpites` faz uma consulta avulsa. Gravar depois do início

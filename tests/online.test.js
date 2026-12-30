@@ -85,14 +85,12 @@ test('placar buscado no aparelho vale até o do bolão chegar', () => {
   assert.equal(montar([corrigido], { placares }).jogos[0].resultado.placarCasa, 0)
 })
 
-test('palpites do formulário: valida, remove vazio e recusa jogo que começou', () => {
-  const [aberto, fechado] = c.doBanco(c.paraBanco([jogo(1), jogo(2, { data: '2027-01-10T10:00' })], AGORA))
-  const preparar = (jogoId, placarCasa, placarFora) => c.prepararPalpites([{ jogoId, placarCasa, placarFora }], [aberto, fechado], AGORA)
-  assert.deepEqual(preparar(1, '2', '1').gravar, [{ liga: 'ger.1', chave: '1', placar: PLACAR }])
-  assert.equal(preparar(1, '', '').gravar[0].placar, null)
-  assert.ok(preparar(1, '2', '').erro)
-  assert.ok(preparar(1, '-1', '0').erro)
-  assert.match(preparar(2, '1', '0').erro, /já começou/)
+test('falta palpite: só jogo aberto, das próximas 24 horas, sem o meu, na ordem do horário', () => {
+  const jogos = c.doBanco(c.paraBanco([
+    jogo(1, { data: '2027-01-10T20:00' }), jogo(2), jogo(3), jogo(4, { data: '2027-01-10T10:00' }),
+    jogo(5, { data: '2027-01-12T16:00' }), jogo(6, { situacao: 'adiado' }), mao(7, { data: null }),
+  ], AGORA))
+  assert.deepEqual(c.faltandoPalpite(jogos, { 3: PLACAR }, AGORA).map((j) => j.id), [2, 1])
 })
 
 test('apagar: acha todos os palpites, mesmo de jogo que já saiu da lista', () => {

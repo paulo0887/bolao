@@ -11,5 +11,6 @@
 - **Palpite:** campo azul cheio é palpite salvo. Campo só com contorno está vazio ou por salvar.
 - **Classificação:** o botão traz a posição. Só quem lidera sozinho ganha o botão grande.
 - **Formas:** o que se aperta é pílula; campo tem canto de 12px; ficha, de 18px. Uma ficha nunca fica dentro de outra.
+- **Ícone:** uma bola dentro do botão amarelo (`public/favicon.svg`). Na tela inicial do celular, a mesma bola sobre fundo azul.
 - **Não usar:** escudos oficiais (são marcas registradas), maiúsculas em rótulos, sombra fora dos botões e dos menus.
 - **Escolha:** visual aprovado em 30/12/2026, entre três propostas. Antes dele o tema era o gramado à noite, em verde-escuro.

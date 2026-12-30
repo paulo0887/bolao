@@ -6,8 +6,11 @@
 - **Letra:** Rubik, uma família só; os pesos fazem a diferença. Licença SIL OFL 1.1.
 - **Cores:** ficam no alto de `src/App.css`; as dos botões, em `src/turma.js`. São doze, todas legíveis com letra branca.
   A cor sai do identificador da pessoa, então é a mesma em todos os aparelhos. Com mais de doze pessoas, elas se repetem.
+- **Dentro do bolão:** um jogo por vez, com a mesa grande. A fita traz todos os jogos, em amarelo onde falta palpite. No
+  celular ela fica no alto e o dedo passa de um jogo para o outro; no computador é a coluna da esquerda, com a
+  classificação à direita. A sala abre no jogo rolando ou, sem nenhum, no primeiro que falta palpitar (`src/vez.js`).
 - **O que cada cor diz:** azul é o alto da página e o palpite salvo; amarelo é a ação principal e o lado que está acertando;
-  escuro é o dia escolhido; vermelho é jogo ao vivo, pouco tempo ou erro. Nenhuma informação depende só da cor.
+  escuro é o dia ou o jogo escolhido; vermelho é jogo ao vivo, pouco tempo ou erro. Nenhuma informação depende só da cor.
 - **Palpite:** campo azul cheio é palpite salvo. Campo só com contorno está vazio ou por salvar.
 - **Classificação:** o botão traz a posição. Só quem lidera sozinho ganha o botão grande.
 - **Formas:** o que se aperta é pílula; campo tem canto de 12px; ficha, de 18px. Uma ficha nunca fica dentro de outra.

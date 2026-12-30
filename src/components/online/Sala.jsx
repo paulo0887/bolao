@@ -9,23 +9,26 @@ import * as regras from "../../regras";
 import { descreverPerdido, placarVazio } from "../../salvador";
 import { definirLigas } from "../../sincronizar";
 import { useAgora } from "../../useAgora";
+import { useJogoDaVez } from "../../useJogoDaVez";
 import { useCelular } from "../../useCelular";
 import { useSincronia } from "../../useSincronia";
 import { coresDaTurma } from "../../turma";
 import { CoresTurma } from "../../useCorDaPessoa";
 import { useTitulo } from "../../useTitulo";
+import { proximoSemPalpite } from "../../vez";
 import Classificacao from "../Classificacao";
 import ComoFunciona from "../ComoFunciona";
 import FormLigas from "../FormLigas";
 import FormPartida from "../FormPartida";
 import FormResultado from "../FormResultado";
-import { IconeClassificacao, IconeJogos } from "../icones";
+import { IconeClassificacao, IconeJogos, IconeSeta } from "../icones";
 import Janela from "../Janela";
-import ListaDias from "../ListaDias";
 import Mensagem from "../Mensagem";
 import Menu from "../Menu";
 import AvisosDePalpites from "./AvisosDePalpites";
-import LinhaOnline from "./LinhaOnline";
+import FitaJogos from "./FitaJogos";
+import JogoDaVez from "./JogoDaVez";
+import Palco from "./Palco";
 import Turma from "./Turma";
 
 const ABAS = [
@@ -86,7 +89,6 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
   const [aba, setAba] = useState("jogos");
   const [janela, setJanela] = useState(null); // { tipo: 'turma' | 'ligas' | 'regras' | 'partida' | 'resultado', jogoId }
   const [aviso, setAviso] = useState(avisoInicial);
-  const [visita, setVisita] = useState(0); // muda para reabrir a lista sem filtros
   const { rascunhos, situacoes, salvador } = useSalvador(id, uid);
   useTitulo(bolao.nome);
 
@@ -166,18 +168,28 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
     if (semEfeito) semEfeito.split(",").forEach(salvador.descartar);
   }, [semEfeito, salvador]);
 
+  const vez = useJogoDaVez(dados.jogos, faltam, agora);
+  // Em amarelo na fita: os que faltam e os que ficaram só com um dos placares.
+  const faltando = new Set([
+    ...faltam.map(chaveDe),
+    ...Object.entries(rascunhos).filter(([, r]) => !placarVazio(r) && (r.placarCasa === "" || r.placarFora === "")).map(([chave]) => chave),
+  ]);
+  const semPalpite = proximoSemPalpite(vez.fila, faltam, vez.jogo);
+  const chaveVez = vez.jogo && chaveDe(vez.jogo);
+
+  const passar = (jogo) => {
+    vez.ir(jogo);
+    window.scrollTo(0, 0);
+  };
+
   // O teclado do celular só abre se o foco mudar durante o toque; por isso o flushSync.
   const irParaJogo = (j) => {
-    const achar = () => document.getElementById(`jogo-${chaveDe(j)}`);
-    if (!achar()) {
-      flushSync(() => {
-        setAba("jogos");
-        setVisita(visita + 1);
-      });
-    }
-    const linha = achar();
-    linha?.scrollIntoView({ block: "center" });
-    [...(linha?.querySelectorAll(".gol") ?? [])].find((c) => c.value === "")?.focus({ preventScroll: true });
+    flushSync(() => {
+      setAba("jogos");
+      passar(j);
+    });
+    const campos = document.getElementById(`jogo-${chaveDe(j)}`)?.querySelectorAll(".gol") ?? [];
+    [...campos].find((c) => c.value === "")?.focus({ preventScroll: true });
   };
 
   const abrir = (tipo, jogoId) => setJanela({ tipo, jogoId });
@@ -186,6 +198,7 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
   const acoesDono = dono ? { abrir, desfazer, excluir: aplicar(regras.removerJogo) } : null;
   const tituloTurma = dono ? "Turma e opções" : "Turma";
   const abaAtiva = celular ? aba : "jogos";
+  const verJogos = abaAtiva === "jogos" && dados.jogos.length > 0;
   const classificacao = <Classificacao ranking={regras.montarRanking({ ...dados, participantes })} uid={uid} />;
 
   const acoes = [
@@ -216,7 +229,7 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
             </div>
           )}
         </div>
-        {temAberto && (
+        {temAberto && !verJogos && (
           <div className="faltam">
             <p>
               <strong>{faltam.length === 0 ? "Palpites em dia" : faltam.length === 1 ? "Falta 1 palpite" : `Faltam ${faltam.length} palpites`}</strong>{" "}
@@ -227,7 +240,10 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
         )}
       </div>
 
-      <div className="miolo">
+      <div className={verJogos ? "miolo miolo-jogos" : "miolo"}>
+        {verJogos && (
+          <FitaJogos vez={{ ...vez, ir: passar }} jogos={dados.jogos} cores={dados.cores} aoVivo={aoVivo} meus={meus} faltando={faltando} agora={agora} />
+        )}
         <main>
           {participantes.length === 1 && (
             <div className="cartao-codigo">
@@ -264,26 +280,40 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
                   {dono ? <button type="button" className="botao-contorno" onClick={() => abrir("ligas")}>Escolher ligas</button> : avisarDono}
                 </div>
               )}
-              <ListaDias key={visita} jogos={dados.jogos} agora={agora}>
-                {(j) => (
-                  <LinhaOnline
-                    key={j.id}
-                    jogo={j}
-                    aoVivo={aoVivo[j.externo]}
-                    agora={agora}
-                    dados={dados}
-                    uid={uid}
-                    participantes={participantes}
-                    quemPalpitou={dados.quemPalpitou[chaveDe(j)] ?? []}
-                    meu={meus[chaveDe(j)]}
-                    rascunho={rascunhos[chaveDe(j)]}
-                    situacao={situacoes[chaveDe(j)]}
-                    onMudar={(placar) => mudar(j, placar)}
-                    onRemover={() => salvador.remover(chaveDe(j), rascunhos[chaveDe(j)])}
-                    dono={acoesDono}
-                  />
-                )}
-              </ListaDias>
+              <Palco
+                chave={chaveVez}
+                sentido={vez.sentido}
+                arrastar={celular}
+                onPassar={(sentido) => passar(sentido > 0 ? vez.seguinte : vez.anterior)}
+              >
+                <JogoDaVez
+                  jogo={vez.jogo}
+                  dia={vez.dia.titulo}
+                  aoVivo={aoVivo[vez.jogo.externo]}
+                  agora={agora}
+                  dados={dados}
+                  uid={uid}
+                  participantes={participantes}
+                  quemPalpitou={dados.quemPalpitou[chaveVez] ?? []}
+                  meu={meus[chaveVez]}
+                  rascunho={rascunhos[chaveVez]}
+                  situacao={situacoes[chaveVez]}
+                  onMudar={(placar) => mudar(vez.jogo, placar)}
+                  onRemover={() => salvador.remover(chaveVez, rascunhos[chaveVez])}
+                  dono={acoesDono}
+                />
+              </Palco>
+              <div className="passar">
+                <button type="button" className="passo passo-volta" aria-label="Jogo anterior" aria-disabled={!vez.anterior} onClick={() => passar(vez.anterior)}><IconeSeta /></button>
+                {semPalpite ? (
+                  <button type="button" className="botao" onClick={() => irParaJogo(semPalpite)}>
+                    Próximo sem palpite
+                    <small>{faltam.length === 1 ? "Falta 1" : `Faltam ${faltam.length}`} nas próximas 24 h</small>
+                  </button>
+                ) : temAberto && <span>{faltam.length === 0 ? "Palpites em dia" : "Só falta este palpite"}</span>}
+                <button type="button" className="passo" aria-label="Próximo jogo" aria-disabled={!vez.seguinte} onClick={() => passar(vez.seguinte)}><IconeSeta /></button>
+              </div>
+              <p className="so-leitor" role="status">{vez.jogo.timeCasa} × {vez.jogo.timeFora}</p>
             </>
           )}
           <p className="so-leitor" role="status">

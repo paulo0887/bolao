@@ -3,13 +3,12 @@ import CampoPlacar from "../CampoPlacar";
 import Confirmacao from "../Confirmacao";
 import Confronto from "../Confronto";
 import Contador from "../Contador";
-import ItemAnimado from "../ItemAnimado";
 import Menu from "../Menu";
 import Palpites from "../Palpites";
 import PlacarAoVivo from "../PlacarAoVivo";
 import QuemPalpitou from "./QuemPalpitou";
 import { horaDe } from "../../datas";
-import { chaveDe } from "../../online/conversao";
+import { nomeDaLiga } from "../../ligas";
 import { palpiteFechado } from "../../regras";
 import { placarVazio } from "../../salvador";
 import { descreverJogo, faltaPlacar } from "../../situacao";
@@ -19,8 +18,8 @@ const ANDAMENTO = { salvando: "Salvando…", salvo: "Salvo", erro: "Não salvou"
 
 // `meu` é o palpite que o servidor tem; `rascunho`, o que ainda não chegou lá. `dono` traz as ações de quem
 // criou o bolão; para os outros é null.
-export default function LinhaOnline({
-  jogo, aoVivo, agora, dados, uid, participantes, quemPalpitou, meu, rascunho, situacao, onMudar, onRemover, dono,
+export default function JogoDaVez({
+  jogo, dia, aoVivo, agora, dados, uid, participantes, quemPalpitou, meu, rascunho, situacao, onMudar, onRemover, dono,
 }) {
   const [excluir, setExcluir] = useState(false);
   const [escrevendo, setEscrevendo] = useState(false);
@@ -49,7 +48,11 @@ export default function LinhaOnline({
   ].filter(Boolean);
 
   return (
-    <ItemAnimado className="jogo" id={`jogo-${chaveDe(jogo)}`}>
+    <>
+      <div className={opcoes?.length > 0 ? "jogo-topo com-menu" : "jogo-topo"}>
+        <h2>{nomeDaLiga(jogo.liga)}</h2>
+        <span>{dia}{hora && ` às ${hora}`}</span>
+      </div>
       <Confronto jogo={jogo} cores={dados.cores}>
         {fechado && !encerrado && aoVivo ? <PlacarAoVivo placar={aoVivo} /> : fechado ? (
           <>
@@ -71,7 +74,7 @@ export default function LinhaOnline({
               incompleto={incompleto}
               descricao={incompleto || vazio ? idAviso : undefined}
             />
-            {situacao ? <small className={situacao.tipo}>{ANDAMENTO[situacao.tipo]}</small> : <small>{legenda ?? hora}</small>}
+            {situacao ? <small className={situacao.tipo}>{ANDAMENTO[situacao.tipo]}</small> : legenda && <small>{legenda}</small>}
             <Contador jogo={jogo} />
           </div>
         )}
@@ -90,7 +93,7 @@ export default function LinhaOnline({
             <button type="button" className="botao-contorno" onClick={() => dono.abrir("resultado", jogo.id)}>Lançar resultado</button>
           )}
         </Palpites>
-      ) : <QuemPalpitou uids={quemPalpitou} participantes={participantes} />}
+      ) : <QuemPalpitou uids={quemPalpitou} participantes={participantes} uid={uid} />}
 
       {opcoes?.length > 0 && <Menu rotulo={`Opções de ${jogo.timeCasa} × ${jogo.timeFora}`} opcoes={opcoes} />}
       {excluir && (
@@ -101,6 +104,6 @@ export default function LinhaOnline({
           onCancelar={() => setExcluir(false)}
         />
       )}
-    </ItemAnimado>
+    </>
   );
 }

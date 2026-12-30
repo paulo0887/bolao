@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { AnimatePresence } from "motion/react";
 import * as motion from "motion/react-client";
 
@@ -11,8 +12,16 @@ const LADOS = {
 
 // Mostra o jogo da vez e faz a troca pelo lado certo. Com `arrastar`, o dedo também passa de um para o outro.
 export default function Palco({ chave, sentido, arrastar, onPassar, children }) {
+  const palco = useRef(null);
+
+  // Quem desceu até os palpites volta ao começo do jogo novo. Com os times à vista, a tela não se mexe.
+  useLayoutEffect(() => {
+    const times = palco.current.querySelector(".confronto");
+    if (times.getBoundingClientRect().top < 0) palco.current.scrollIntoView();
+  }, [chave]);
+
   return (
-    <div className="palco">
+    <div ref={palco} className="palco">
       <AnimatePresence mode="popLayout" initial={false} custom={sentido}>
         <motion.article
           key={chave}

@@ -149,6 +149,7 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
   const jogo = dados.jogos.find((j) => j.id === janela?.jogoId);
   const nomes = new Map(participantes.map((p) => [p.uid, p.nome]));
   const acoesDono = dono ? { abrir, desfazer, excluir: aplicar(regras.removerJogo) } : null;
+  const tituloTurma = dono ? "Turma e opções" : "Turma";
   const abaAtiva = celular ? aba : "jogos";
   const classificacao = <Classificacao ranking={regras.montarRanking({ ...dados, participantes })} uid={uid} />;
 
@@ -161,7 +162,7 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
             <h2>{bolao.nome}</h2>
             <div className="sala-acoes">
               {dono && <button type="button" className="botao-contorno" onClick={() => abrir("ligas")}>Escolher ligas</button>}
-              <button type="button" className="botao-contorno" onClick={() => abrir("turma")}>{dono ? "Convidar" : "Turma"}</button>
+              <button type="button" className="botao-contorno" onClick={() => abrir("turma")}>{tituloTurma}</button>
             </div>
           </div>
 
@@ -232,7 +233,7 @@ function SalaPronta({ id, uid, agora, sala, avisoInicial, onSair, onApagar }) {
       )}
 
       {janela?.tipo === "turma" && (
-        <Janela key="turma" titulo="Turma" onFechar={fechar}>
+        <Janela key="turma" titulo={tituloTurma} onFechar={fechar}>
           <Turma id={id} bolao={bolao} participantes={participantes} uid={uid} onSair={onSair} onApagar={onApagar} />
         </Janela>
       )}
